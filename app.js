@@ -322,6 +322,7 @@
     const loginEmailEl = document.getElementById("loginEmail");
     const signupEmailEl = document.getElementById("signupEmail");
     const signupEmailHintEl = document.getElementById("signupEmailHint");
+    const signupRoleEl = document.getElementById("signupRole");
 
     if (authPortal === "admin") {
       loginEmailEl.placeholder = "e.g. admin@baust.edu.bd";
@@ -331,11 +332,12 @@
           "Required: Official BAUST email only (<strong>e.g. name@baust.edu.bd</strong>)";
       }
     } else {
-      loginEmailEl.placeholder = "e.g. id@baust.edu.bd";
-      signupEmailEl.placeholder = "e.g. id@baust.edu.bd";
+      loginEmailEl.placeholder = "e.g. id/name@baust.edu.bd";
+      const roleVal = signupRoleEl ? signupRoleEl.value : "Student";
+      const exampleEmail = roleVal === "Student" ? "id@baust.edu.bd" : "name@baust.edu.bd";
+      signupEmailEl.placeholder = `e.g. ${exampleEmail}`;
       if (signupEmailHintEl) {
-        signupEmailHintEl.innerHTML =
-          "Required: Official BAUST email only (<strong>e.g. id@baust.edu.bd</strong>)";
+        signupEmailHintEl.innerHTML = `Required: Official BAUST email only (<strong>e.g. ${exampleEmail}</strong>)`;
       }
     }
   }
