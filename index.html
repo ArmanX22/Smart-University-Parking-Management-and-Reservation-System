@@ -42,7 +42,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="loginEmail">University Email / ID</label>
+          <label for="loginEmail" id="loginEmailLabel">University edu mail <span style="color:#dc2626;" aria-hidden="true">*</span></label>
           <input id="loginEmail" type="text" required placeholder="e.g. id@baust.edu.bd" />
         </div>
         <div class="form-group">
@@ -78,7 +78,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label for="signupEmail">BAUST Email <span style="color:#dc2626;" aria-hidden="true">*</span></label>
+          <label for="signupEmail" id="signupEmailLabel">BAUST Email <span style="color:#dc2626;" aria-hidden="true">*</span></label>
           <input id="signupEmail" type="email" required pattern="^[^\s@]+@(?:[a-zA-Z0-9\-]+\.)*baust\.edu\.bd$" title="Must be an official BAUST email ending with @baust.edu.bd (e.g. id@baust.edu.bd)" placeholder="e.g. id@baust.edu.bd" />
           <small id="signupEmailHint" style="display:block;margin-top:4px;color:var(--muted, #64748b);font-size:0.78rem;">Required: Official BAUST email only (<strong>e.g. id@baust.edu.bd</strong>)</small>
         </div>
@@ -101,6 +101,19 @@
               </svg>
             </button>
           </div>
+        </div>
+        <div class="form-group">
+          <label for="signupRecoveryPin">Recovery PIN / Secret Code <span style="color:#dc2626;" aria-hidden="true">*</span></label>
+          <div class="password-field">
+            <input id="signupRecoveryPin" type="password" required minlength="4" placeholder="4+ digit/char secret PIN for password reset" />
+            <button type="button" class="toggle-pw-btn" data-target="signupRecoveryPin" aria-label="Show password" title="Show password">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+          <small style="display:block;margin-top:4px;color:var(--muted, #64748b);font-size:0.76rem;">Only someone with this secret PIN can reset your password.</small>
         </div>
         <button type="submit" class="btn btn-primary btn-full" id="signupSubmitBtn">Create Account</button>
       </form>
