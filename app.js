@@ -1093,9 +1093,94 @@
     });
   }
 
+  function openForgotPasswordModal() {
+    modalMode = "forgot";
+    selectedSlotId = null;
+    const prefillEmail = (document.getElementById("loginEmail")?.value || "").trim();
+    modalTitle.textContent = "Reset Password";
+    modalBody.innerHTML = `
+      <div id="modalError" class="modal-error" style="display:none;"></div>
+      <div class="form-group">
+        <label for="forgotEmailInput">Registered Email / ID</label>
+        <input id="forgotEmailInput" type="text" required value="${escapeHtml(prefillEmail)}" placeholder="e.g. id@baust.edu.bd" />
+      </div>
+      <div class="form-group">
+        <label for="forgotNewPwInput">New Password</label>
+        <div class="password-field">
+          <input id="forgotNewPwInput" type="password" required minlength="4" placeholder="Minimum 4 characters" />
+          <button type="button" class="toggle-pw-btn" data-target="forgotNewPwInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="forgotConfirmPwInput">Confirm New Password</label>
+        <div class="password-field">
+          <input id="forgotConfirmPwInput" type="password" required minlength="4" placeholder="Re-enter new password" />
+          <button type="button" class="toggle-pw-btn" data-target="forgotConfirmPwInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-primary">Reset Password</button>
+      </div>
+    `;
+    modalBody.querySelectorAll(".toggle-pw-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        btn.innerHTML = showing ? eyeOpenSvg : eyeClosedSvg;
+        btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        btn.title = showing ? "Show password" : "Hide password";
+      });
+    });
+    slotModal.showModal();
+  }
+
+  const forgotPasswordBtn = document.getElementById("forgotPasswordBtn");
+  if (forgotPasswordBtn) {
+    forgotPasswordBtn.addEventListener("click", openForgotPasswordModal);
+  }
+
   // Reservation / Account Modal Form Submit
   document.getElementById("slotForm").addEventListener("submit", (e) => {
     e.preventDefault();
+
+    if (modalMode === "forgot") {
+      const email = document.getElementById("forgotEmailInput").value.trim().toLowerCase();
+      const newPw = document.getElementById("forgotNewPwInput").value;
+      const confirmPw = document.getElementById("forgotConfirmPwInput").value;
+      if (!email) {
+        showModalError("Please enter your registered Email / ID.");
+        return;
+      }
+      const userRec = state.users.find((u) => u.email.toLowerCase() === email);
+      if (!userRec) {
+        showModalError("No account found with this Email / ID.");
+        return;
+      }
+      if (userRec.role === "Admin" && userRec.status !== "approved") {
+        showModalError("Admin access must be approved by Main Admin before resetting password.");
+        return;
+      }
+      if (newPw.length < 4) {
+        showModalError("New password must be at least 4 characters.");
+        return;
+      }
+      if (newPw !== confirmPw) {
+        showModalError("New password and confirm password do not match.");
+        return;
+      }
+      userRec.password = newPw;
+      saveUser(userRec);
+      addLog(`Password reset completed for ${userRec.name} (${userRec.email}).`);
+      saveState();
+      slotModal.close();
+      document.getElementById("loginEmail").value = userRec.email;
+      document.getElementById("loginPassword").value = "";
+      setAuthMessage("", "Password reset successfully! Please log in with your new password.");
+      return;
+    }
+
     if (!state.currentUser) return;
 
     if (modalMode === "profile") {

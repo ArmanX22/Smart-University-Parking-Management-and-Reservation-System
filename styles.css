@@ -358,6 +358,27 @@ body {
   margin: 0.3rem 0;
 }
 
+.forgot-row {
+  margin-top: 0.75rem;
+  text-align: center;
+}
+
+.text-link-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.text-link-btn:hover {
+  color: var(--primary-dark, #07331d);
+}
+
 .topbar-inner {
   display: flex;
   flex-wrap: wrap;
