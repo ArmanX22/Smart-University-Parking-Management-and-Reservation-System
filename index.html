@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart University Parking Management &amp; Reservation System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1>Smart University Parking System</h1>
+        <p class="subtitle">Organized Serial-Based Slot Management &amp; Time-Based Reservation</p>
+      </div>
+      <div class="topbar-actions">
+        <label class="demo-toggle" title="Use 15-second timer instead of 10/15 minutes for quick presentation">
+          <input type="checkbox" id="demoSpeedToggle" />
+          <span>Demo Timer (15s)</span>
+        </label>
+        <button type="button" id="resetBtn" class="btn btn-outline">Reset Demo Data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Summary Dashboard -->
+    <section class="stats-grid" aria-label="Parking Summary">
+      <div class="stat-card">
+        <span class="stat-label">Total Slots</span>
+        <strong class="stat-value" id="statTotal">0</strong>
+      </div>
+      <div class="stat-card stat-available">
+        <span class="stat-label">Available</span>
+        <strong class="stat-value" id="statAvailable">0</strong>
+      </div>
+      <div class="stat-card stat-reserved">
+        <span class="stat-label">Reserved</span>
+        <strong class="stat-value" id="statReserved">0</strong>
+      </div>
+      <div class="stat-card stat-occupied">
+        <span class="stat-label">Occupied</span>
+        <strong class="stat-value" id="statOccupied">0</strong>
+      </div>
+    </section>
+
+    <!-- Legend & Zone Filter -->
+    <section class="toolbar">
+      <div class="tabs" role="tablist" aria-label="Parking Zones">
+        <button type="button" class="tab active" data-zone="all" role="tab" aria-selected="true">All Zones</button>
+        <button type="button" class="tab" data-zone="motorcycle" role="tab" aria-selected="false">Motorcycle (M01–M16)</button>
+        <button type="button" class="tab" data-zone="car" role="tab" aria-selected="false">Car (C01–C12)</button>
+        <button type="button" class="tab" data-zone="bus" role="tab" aria-selected="false">Bus (B01–B06)</button>
+      </div>
+      <div class="toolbar-right">
+        <select id="statusFilter" class="status-filter" aria-label="Filter by status">
+          <option value="all">Status: All</option>
+          <option value="available">Available Only</option>
+          <option value="reserved">Reserved Only</option>
+          <option value="occupied">Occupied Only</option>
+        </select>
+        <div class="legend" aria-label="Slot Status Legend">
+          <span class="legend-item"><i class="dot dot-available"></i> Available</span>
+          <span class="legend-item"><i class="dot dot-reserved"></i> Reserved (Timer)</span>
+          <span class="legend-item"><i class="dot dot-occupied"></i> Occupied</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Parking Zones -->
+    <div class="zones-wrapper">
+      <!-- 1. Motorcycle Parking -->
+      <section class="zone-card" id="zone-motorcycle">
+        <div class="zone-header">
+          <div>
+            <h2>1. Motorcycle Parking Area</h2>
+            <p class="zone-desc">Serial-based two-sided arrangement with an empty central passage for easy entry &amp; exit.</p>
+          </div>
+          <span class="zone-count" id="motoCount"></span>
+        </div>
+
+        <div class="moto-layout">
+          <div class="moto-side">
+            <h3 class="side-label">Left Side (M01 – M08)</h3>
+            <div class="slot-grid moto-grid" id="motoLeftGrid"></div>
+          </div>
+
+          <div class="central-passage" aria-hidden="true">
+            <span>CENTRAL PASSAGE</span>
+          </div>
+
+          <div class="moto-side">
+            <h3 class="side-label">Right Side (M09 – M16)</h3>
+            <div class="slot-grid moto-grid" id="motoRightGrid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Car Parking -->
+      <section class="zone-card" id="zone-car">
+        <div class="zone-header">
+          <div>
+            <h2>2. Car Parking Area</h2>
+            <p class="zone-desc">Serial-numbered car parking slots (C01–C12) with digital slot allocation.</p>
+          </div>
+          <span class="zone-count" id="carCount"></span>
+        </div>
+        <div class="slot-grid car-grid" id="carGrid"></div>
+      </section>
+
+      <!-- 3. Bus Parking -->
+      <section class="zone-card" id="zone-bus">
+        <div class="zone-header">
+          <div>
+            <h2>3. Bus Parking Area &amp; Fulbaria Route Planner</h2>
+            <p class="zone-desc">Organized bus slot management (B01–B06) and advance planning for the upcoming Fulbaria route bus.</p>
+          </div>
+          <span class="zone-count" id="busCount"></span>
+        </div>
+
+        <div id="busAlertBox" class="alert-box" role="status"></div>
+
+        <div class="bus-planner">
+          <button type="button" id="planFulbariaBtn" class="btn btn-primary">
+            Plan / Assign Fulbaria Route Bus
+          </button>
+          <span class="planner-hint">Checks current bus occupancy and assigns an available slot or flags overflow.</span>
+        </div>
+
+        <div class="slot-grid bus-grid" id="busGrid"></div>
+      </section>
+    </div>
+
+    <!-- Active Reservations & Activity Log -->
+    <section class="bottom-grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Active Reservations &amp; Waitlist</h2>
+          <span class="badge" id="activeResCount">0</span>
+        </div>
+        <div id="reservationsList" class="reservations-list"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>System Activity Log</h2>
+          <button type="button" id="clearLogBtn" class="btn btn-small btn-outline">Clear</button>
+        </div>
+        <ul id="activityLog" class="activity-log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reservation / Slot Action Modal -->
+  <dialog id="slotModal" class="modal">
+    <form method="dialog" id="slotForm" class="modal-content">
+      <div class="modal-header">
+        <h3 id="modalTitle">Reserve Slot</h3>
+        <button type="button" id="closeModalBtn" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
