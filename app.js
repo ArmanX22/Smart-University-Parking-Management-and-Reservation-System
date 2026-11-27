@@ -321,13 +321,22 @@
   function updateEmailPlaceholders() {
     const loginEmailEl = document.getElementById("loginEmail");
     const signupEmailEl = document.getElementById("signupEmail");
+    const signupEmailHintEl = document.getElementById("signupEmailHint");
 
     if (authPortal === "admin") {
       loginEmailEl.placeholder = "e.g. admin@baust.edu.bd";
-      signupEmailEl.placeholder = "e.g. admin@baust.edu.bd";
+      signupEmailEl.placeholder = "e.g. name@baust.edu.bd";
+      if (signupEmailHintEl) {
+        signupEmailHintEl.innerHTML =
+          "Required: Official BAUST email only (<strong>e.g. name@baust.edu.bd</strong>)";
+      }
     } else {
       loginEmailEl.placeholder = "e.g. id@baust.edu.bd";
       signupEmailEl.placeholder = "e.g. id@baust.edu.bd";
+      if (signupEmailHintEl) {
+        signupEmailHintEl.innerHTML =
+          "Required: Official BAUST email only (<strong>e.g. id@baust.edu.bd</strong>)";
+      }
     }
   }
 
