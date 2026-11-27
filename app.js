@@ -304,6 +304,10 @@
     authSuccess.textContent = okMsg || "";
   }
 
+  function isValidBaustEduEmail(email) {
+    return /^[^\s@]+@(?:[a-z0-9-]+\.)*baust\.edu(?:\.bd)?$/i.test(String(email || "").trim());
+  }
+
   function updateEmailPlaceholders() {
     const loginEmailEl = document.getElementById("loginEmail");
     const signupEmailEl = document.getElementById("signupEmail");
@@ -311,11 +315,11 @@
 
     if (authPortal === "admin") {
       loginEmailEl.placeholder = "e.g. admin@baust.edu or ID";
-      signupEmailEl.placeholder = "e.g. admin@baust.edu or ID";
+      signupEmailEl.placeholder = "e.g. admin@baust.edu";
     } else {
       loginEmailEl.placeholder = "e.g. student@baust.edu or ID";
       const roleVal = (signupRoleEl ? signupRoleEl.value : "Student").toLowerCase();
-      signupEmailEl.placeholder = `e.g. ${roleVal}@baust.edu or ID`;
+      signupEmailEl.placeholder = `e.g. ${roleVal}@baust.edu`;
     }
   }
 
@@ -885,6 +889,13 @@
 
     if (!name || !email || password.length < 4) {
       setAuthMessage("Please fill all required fields (password min 4 chars).");
+      return;
+    }
+
+    if (!isValidBaustEduEmail(email)) {
+      setAuthMessage(
+        "Registration requires an official BAUST .edu email (e.g. name@baust.edu or name@baust.edu.bd)."
+      );
       return;
     }
 
