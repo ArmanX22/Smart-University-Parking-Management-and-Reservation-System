@@ -101,6 +101,27 @@
     <header class="topbar">
       <div class="container topbar-inner">
         <div class="topbar-brand">
+          <div class="account-menu-wrap" id="accountMenuWrap">
+            <button type="button" id="accountMenuBtn" class="menu-dots-btn" aria-haspopup="true" aria-expanded="false" aria-label="Account menu" title="Menu">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                <circle cx="12" cy="5" r="2"></circle>
+                <circle cx="12" cy="12" r="2"></circle>
+                <circle cx="12" cy="19" r="2"></circle>
+              </svg>
+            </button>
+            <div id="accountDropdown" class="account-dropdown" role="menu" hidden>
+              <button type="button" class="dropdown-item" data-menu-action="profile" role="menuitem">
+                <span>👤</span> Profile
+              </button>
+              <button type="button" class="dropdown-item" data-menu-action="password" role="menuitem">
+                <span>🔑</span> Change Password
+              </button>
+              <hr class="dropdown-divider" />
+              <button type="button" class="dropdown-item dropdown-danger" data-menu-action="logout" role="menuitem">
+                <span>🚪</span> Log Out
+              </button>
+            </div>
+          </div>
           <img src="baust-logo.jpg" alt="BAUST Official Logo" class="baust-logo-header" />
           <div>
             <h1>Smart University Parking System</h1>

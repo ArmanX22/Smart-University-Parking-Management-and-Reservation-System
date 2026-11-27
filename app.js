@@ -175,6 +175,7 @@
 
   let state = loadState();
   let selectedSlotId = null;
+  let modalMode = "slot"; // "slot" | "profile" | "password"
   let authMode = "login";
   let authPortal = "user"; // "user" | "admin"
 
@@ -648,6 +649,7 @@
   function openSlotModal(slotId) {
     const slot = state.slots.find((s) => s.id === slotId);
     if (!slot || !state.currentUser) return;
+    modalMode = "slot";
     selectedSlotId = slotId;
 
     const user = state.currentUser;
@@ -961,20 +963,195 @@
     render();
   });
 
-  document.getElementById("logoutBtn").addEventListener("click", () => {
+  function performLogout() {
     if (state.currentUser) {
       addLog(`${state.currentUser.name} logged out.`);
     }
     state.currentUser = null;
     saveState();
     render();
-  });
+  }
 
-  // Reservation Form Submit
+  document.getElementById("logoutBtn").addEventListener("click", performLogout);
+
+  // 3-Dot Account Menu
+  const accountMenuWrap = document.getElementById("accountMenuWrap");
+  const accountMenuBtn = document.getElementById("accountMenuBtn");
+  const accountDropdown = document.getElementById("accountDropdown");
+
+  function closeAccountMenu() {
+    if (!accountDropdown || !accountMenuBtn) return;
+    accountDropdown.hidden = true;
+    accountMenuBtn.setAttribute("aria-expanded", "false");
+  }
+
+  function openProfileModal() {
+    if (!state.currentUser) return;
+    modalMode = "profile";
+    selectedSlotId = null;
+    const u = state.currentUser;
+    modalTitle.textContent = "My Profile";
+    modalBody.innerHTML = `
+      <div id="modalError" class="modal-error" style="display:none;"></div>
+      <div id="modalSuccess" class="modal-success" style="display:none;"></div>
+      <div class="form-group">
+        <label for="profileName">Full Name</label>
+        <input id="profileName" type="text" required value="${escapeHtml(u.name)}" />
+      </div>
+      <div class="form-group">
+        <label for="profileEmail">University Email / ID</label>
+        <input id="profileEmail" type="text" value="${escapeHtml(u.email)}" readonly />
+      </div>
+      <div class="form-group">
+        <label for="profileRole">Role</label>
+        <input id="profileRole" type="text" value="${escapeHtml(u.role)}" readonly />
+      </div>
+      <div class="form-group">
+        <label for="profileVehicle">Default Vehicle Number</label>
+        <input id="profileVehicle" type="text" value="${escapeHtml(u.vehicle || "")}" placeholder="e.g. DHA-LA-4521" />
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-primary">Save Profile</button>
+      </div>
+    `;
+    slotModal.showModal();
+  }
+
+  function openChangePasswordModal() {
+    if (!state.currentUser) return;
+    modalMode = "password";
+    selectedSlotId = null;
+    modalTitle.textContent = "Change Password";
+    modalBody.innerHTML = `
+      <div id="modalError" class="modal-error" style="display:none;"></div>
+      <div id="modalSuccess" class="modal-success" style="display:none;"></div>
+      <div class="form-group">
+        <label for="currentPwInput">Current Password</label>
+        <div class="password-field">
+          <input id="currentPwInput" type="password" required placeholder="Enter current password" />
+          <button type="button" class="toggle-pw-btn" data-target="currentPwInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="newPwInput">New Password</label>
+        <div class="password-field">
+          <input id="newPwInput" type="password" required minlength="4" placeholder="Minimum 4 characters" />
+          <button type="button" class="toggle-pw-btn" data-target="newPwInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="confirmPwInput">Confirm New Password</label>
+        <div class="password-field">
+          <input id="confirmPwInput" type="password" required minlength="4" placeholder="Re-enter new password" />
+          <button type="button" class="toggle-pw-btn" data-target="confirmPwInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-primary">Update Password</button>
+      </div>
+    `;
+    modalBody.querySelectorAll(".toggle-pw-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (!input) return;
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        btn.innerHTML = showing ? eyeOpenSvg : eyeClosedSvg;
+        btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+        btn.title = showing ? "Show password" : "Hide password";
+      });
+    });
+    slotModal.showModal();
+  }
+
+  if (accountMenuBtn && accountDropdown) {
+    accountMenuBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = accountDropdown.hidden;
+      accountDropdown.hidden = !willOpen;
+      accountMenuBtn.setAttribute("aria-expanded", String(willOpen));
+    });
+
+    accountDropdown.addEventListener("click", (e) => {
+      const item = e.target.closest("button[data-menu-action]");
+      if (!item) return;
+      const action = item.dataset.menuAction;
+      closeAccountMenu();
+      if (action === "profile") openProfileModal();
+      else if (action === "password") openChangePasswordModal();
+      else if (action === "logout") performLogout();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (accountMenuWrap && !accountMenuWrap.contains(e.target)) {
+        closeAccountMenu();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAccountMenu();
+    });
+  }
+
+  // Reservation / Account Modal Form Submit
   document.getElementById("slotForm").addEventListener("submit", (e) => {
     e.preventDefault();
+    if (!state.currentUser) return;
+
+    if (modalMode === "profile") {
+      const newName = document.getElementById("profileName").value.trim();
+      const newVehicle = document.getElementById("profileVehicle").value.trim();
+      if (!newName) {
+        showModalError("Full Name cannot be empty.");
+        return;
+      }
+      state.currentUser.name = newName;
+      state.currentUser.vehicle = newVehicle;
+      const userRec = state.users.find(
+        (u) => u.email.toLowerCase() === state.currentUser.email.toLowerCase()
+      );
+      if (userRec) {
+        userRec.name = newName;
+        userRec.vehicle = newVehicle;
+        saveUser(userRec);
+      }
+      addLog(`${newName} updated profile details.`);
+      saveState();
+      slotModal.close();
+      render();
+      return;
+    }
+
+    if (modalMode === "password") {
+      const currentPw = document.getElementById("currentPwInput").value;
+      const newPw = document.getElementById("newPwInput").value;
+      const confirmPw = document.getElementById("confirmPwInput").value;
+      const userRec = state.users.find(
+        (u) => u.email.toLowerCase() === state.currentUser.email.toLowerCase()
+      );
+      if (!userRec || userRec.password !== currentPw) {
+        showModalError("Current password is incorrect.");
+        return;
+      }
+      if (newPw.length < 4) {
+        showModalError("New password must be at least 4 characters.");
+        return;
+      }
+      if (newPw !== confirmPw) {
+        showModalError("New password and confirm password do not match.");
+        return;
+      }
+      userRec.password = newPw;
+      saveUser(userRec);
+      addLog(`${state.currentUser.name} changed account password.`);
+      saveState();
+      slotModal.close();
+      render();
+      return;
+    }
+
     const slot = state.slots.find((s) => s.id === selectedSlotId);
-    if (!slot || slot.status !== "available" || !state.currentUser) return;
+    if (!slot || slot.status !== "available") return;
 
     const holder = document.getElementById("holderInput").value.trim();
     const vehicle = document.getElementById("vehicleInput").value.trim();
