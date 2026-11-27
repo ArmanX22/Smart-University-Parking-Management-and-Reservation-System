@@ -1,11 +1,12 @@
 :root {
-  --bg: #f4f6f9;
+  --bg: #f1f5f3;
   --surface: #ffffff;
-  --text: #1e293b;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
+  --text: #0f172a;
+  --muted: #52606d;
+  --border: #d9e2dc;
+  --primary: #0b4d2c;
+  --primary-hover: #083b21;
+  --accent: #c9971c;
   --avail-bg: #ecfdf5;
   --avail-border: #10b981;
   --avail-text: #065f46;
@@ -45,16 +46,34 @@ body {
   align-items: center;
   justify-content: center;
   padding: 1.5rem 1rem;
+  background: linear-gradient(135deg, #07331d 0%, #0b4d2c 55%, #14532d 100%);
 }
 
 .auth-card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(201, 151, 28, 0.35);
+  border-top: 4px solid var(--accent);
   border-radius: 14px;
   padding: 2rem;
   width: 100%;
-  max-width: 440px;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+  max-width: 450px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+}
+
+.baust-crest {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 0.6rem;
+}
+
+.uni-kicker {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--primary);
+  margin-bottom: 0.2rem;
 }
 
 .auth-brand {
@@ -65,6 +84,7 @@ body {
 .auth-brand h1 {
   font-size: 1.35rem;
   font-weight: 700;
+  color: var(--text);
 }
 
 .auth-brand p {
@@ -142,10 +162,17 @@ body {
 
 /* Header */
 .topbar {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  padding: 1rem 0;
+  background: linear-gradient(90deg, #07331d 0%, #0b4d2c 100%);
+  color: #ffffff;
+  border-bottom: 3px solid var(--accent);
+  padding: 0.9rem 0;
   margin-bottom: 1.5rem;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
 }
 
 .topbar-inner {
@@ -157,13 +184,14 @@ body {
 }
 
 .topbar h1 {
-  font-size: 1.35rem;
+  font-size: 1.28rem;
   font-weight: 700;
+  color: #ffffff;
 }
 
 .subtitle {
-  font-size: 0.875rem;
-  color: var(--muted);
+  font-size: 0.82rem;
+  color: #d1fae5;
 }
 
 .topbar-actions {
@@ -177,8 +205,9 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: var(--bg);
-  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
   font-size: 0.85rem;

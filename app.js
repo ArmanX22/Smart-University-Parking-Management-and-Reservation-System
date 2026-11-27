@@ -658,11 +658,15 @@
 
     const newUser = { name, email, password, role, vehicle };
     state.users.push(newUser);
-    state.currentUser = { name, email, role, vehicle };
-    addLog(`New ${role} account registered: ${name}.`);
+    addLog(`New ${role} account registered: ${name} (${email}).`);
     saveState();
     signupForm.reset();
-    setAuthMessage("", "");
+
+    // Redirect to Log In tab with email pre-filled so user logs in explicitly
+    authMode = "login";
+    document.getElementById("loginEmail").value = email;
+    document.getElementById("loginPassword").value = "";
+    setAuthMessage("", "Account created successfully! Please log in with your email/ID and password.");
     render();
   });
 
