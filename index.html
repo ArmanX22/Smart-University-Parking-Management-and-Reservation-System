@@ -35,16 +35,24 @@
       <form id="loginForm" class="auth-form">
         <div class="form-group">
           <label for="loginEmail">University Email / ID</label>
-          <input id="loginEmail" type="text" required placeholder="e.g. student@uni.edu or ID" />
+          <input id="loginEmail" type="text" required placeholder="e.g. student@baust.edu or ID" />
         </div>
         <div class="form-group">
           <label for="loginPassword">Password</label>
-          <input id="loginPassword" type="password" required placeholder="Enter your password" />
+          <div class="password-field">
+            <input id="loginPassword" type="password" required placeholder="Enter your password" />
+            <button type="button" class="toggle-pw-btn" data-target="loginPassword" aria-label="Show password" title="Show password">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
         </div>
         <button type="submit" class="btn btn-primary btn-full">Log In</button>
       </form>
 
-      <!-- Sign Up Form (Public for Student/Teacher/Staff; Requires Unique Access ID for Admin) -->
+      <!-- Sign Up Form (Public for Student/Teacher/Staff; Request Access for Admin) -->
       <form id="signupForm" class="auth-form" style="display:none;">
         <div class="form-group">
           <label for="signupName">Full Name</label>
@@ -60,7 +68,7 @@
         </div>
         <div class="form-group">
           <label for="signupEmail">University Email / ID</label>
-          <input id="signupEmail" type="text" required placeholder="e.g. 22103045@baust.edu.bd" />
+          <input id="signupEmail" type="text" required placeholder="e.g. student@baust.edu or ID" />
         </div>
         <div class="form-group" id="signupVehicleGroup">
           <label for="signupVehicle">Default Vehicle Number (Optional)</label>
@@ -72,7 +80,15 @@
         </div>
         <div class="form-group">
           <label for="signupPassword">Password</label>
-          <input id="signupPassword" type="password" required minlength="4" placeholder="Minimum 4 characters" />
+          <div class="password-field">
+            <input id="signupPassword" type="password" required minlength="4" placeholder="Minimum 4 characters" />
+            <button type="button" class="toggle-pw-btn" data-target="signupPassword" aria-label="Show password" title="Show password">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
         </div>
         <button type="submit" class="btn btn-primary btn-full" id="signupSubmitBtn">Create Account</button>
       </form>
