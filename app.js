@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = "smart_uni_parking_v1";
+  const STORAGE_KEY = "smart_uni_parking_prod_v1";
 
   /** Escape user-provided text before rendering into HTML. */
   function escapeHtml(str) {
@@ -19,78 +19,53 @@
     return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
   }
 
-  /** Build initial seed data matching SE3.pdf proposal. */
+  /** Build initial clean state with all serial slots and default admin account. */
   function createInitialState() {
-    const now = Date.now();
     const slots = [];
 
     // 1. Motorcycle: M01-M16 (M01-M08 Left, M09-M16 Right)
     for (let i = 1; i <= 16; i++) {
-      const id = `M${String(i).padStart(2, "0")}`;
-      const side = i <= 8 ? "left" : "right";
-      const slot = {
-        id,
+      slots.push({
+        id: `M${String(i).padStart(2, "0")}`,
         type: "motorcycle",
-        side,
+        side: i <= 8 ? "left" : "right",
         status: "available",
         holder: null,
+        holderEmail: null,
+        holderRole: null,
         vehicle: null,
         expiresAt: null,
         graceMinutes: 10,
         waitlist: []
-      };
-      if (id === "M02" || id === "M10") {
-        slot.status = "occupied";
-        slot.holder = id === "M02" ? "Student (CSE-21)" : "Faculty Member";
-        slot.vehicle = id === "M02" ? "DHA-LA-1234" : "DHA-HA-5678";
-      } else if (id === "M05") {
-        slot.status = "reserved";
-        slot.holder = "Tanvir Ahmed";
-        slot.vehicle = "DHA-LA-9012";
-        slot.expiresAt = now + 10 * 60 * 1000;
-        slot.graceMinutes = 10;
-      }
-      slots.push(slot);
+      });
     }
 
     // 2. Car: C01-C12
     for (let i = 1; i <= 12; i++) {
-      const id = `C${String(i).padStart(2, "0")}`;
-      const slot = {
-        id,
+      slots.push({
+        id: `C${String(i).padStart(2, "0")}`,
         type: "car",
         status: "available",
         holder: null,
+        holderEmail: null,
+        holderRole: null,
         vehicle: null,
         expiresAt: null,
         graceMinutes: 15,
         waitlist: []
-      };
-      if (id === "C01" || id === "C04") {
-        slot.status = "occupied";
-        slot.holder = id === "C01" ? "Prof. Rahman" : "Admin Office";
-        slot.vehicle = id === "C01" ? "DHA-GA-1122" : "DHA-GA-3344";
-      }
-      slots.push(slot);
+      });
     }
 
-    // 3. Bus: B01-B06 (5 occupied by existing buses, 1 available for Fulbaria demo)
-    const existingRoutes = [
-      "Campus Shuttle 1",
-      "Campus Shuttle 2",
-      "Town Route A",
-      "Town Route B",
-      "Staff Bus"
-    ];
+    // 3. Bus: B01-B06
     for (let i = 1; i <= 6; i++) {
-      const id = `B${String(i).padStart(2, "0")}`;
-      const isOccupied = i <= 5;
       slots.push({
-        id,
+        id: `B${String(i).padStart(2, "0")}`,
         type: "bus",
-        status: isOccupied ? "occupied" : "available",
-        holder: isOccupied ? existingRoutes[i - 1] : null,
-        vehicle: isOccupied ? `UNI-BUS-0${i}` : null,
+        status: "available",
+        holder: null,
+        holderEmail: null,
+        holderRole: null,
+        vehicle: null,
         expiresAt: null,
         graceMinutes: 15,
         waitlist: []
@@ -98,14 +73,23 @@
     }
 
     return {
+      users: [
+        {
+          name: "Parking Admin",
+          email: "admin@uni.edu",
+          password: "admin123",
+          role: "Admin",
+          vehicle: ""
+        }
+      ],
+      currentUser: null,
       slots,
       logs: [
         {
           time: new Date().toLocaleTimeString(),
-          text: "System initialized with serial-based Motorcycle (M01-M16), Car (C01-C12), and Bus (B01-B06) slots."
+          text: "Smart University Parking System initialized and ready."
         }
       ],
-      demoSpeed: false,
       activeZone: "all",
       statusFilter: "all"
     };
@@ -116,7 +100,9 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createInitialState();
       const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.slots)) return createInitialState();
+      if (!parsed || !Array.isArray(parsed.slots) || !Array.isArray(parsed.users)) {
+        return createInitialState();
+      }
       if (!parsed.statusFilter) parsed.statusFilter = "all";
       return parsed;
     } catch {
@@ -126,6 +112,8 @@
 
   let state = loadState();
   let selectedSlotId = null;
+  let authMode = "login";
+  let authPortal = "user"; // "user" | "admin"
 
   function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -136,14 +124,19 @@
       time: new Date().toLocaleTimeString(),
       text
     });
-    if (state.logs.length > 50) state.logs.pop();
+    if (state.logs.length > 60) state.logs.pop();
   }
 
-  function getGraceDurationMs(minutes) {
-    return state.demoSpeed ? 15 * 1000 : minutes * 60 * 1000;
+  function isAdmin() {
+    return state.currentUser && state.currentUser.role === "Admin";
   }
 
-  /** Check if a vehicle number is already active in another slot. */
+  function canManageSlot(slot) {
+    if (!state.currentUser) return false;
+    if (isAdmin()) return true;
+    return slot.holderEmail && slot.holderEmail === state.currentUser.email;
+  }
+
   function findActiveVehicleSlot(vehicle, excludeSlotId = null) {
     const normalized = vehicle.trim().toLowerCase();
     if (!normalized || normalized === "n/a") return null;
@@ -157,6 +150,17 @@
   }
 
   // DOM References
+  const authView = document.getElementById("authView");
+  const appView = document.getElementById("appView");
+  const loginForm = document.getElementById("loginForm");
+  const signupForm = document.getElementById("signupForm");
+  const signupRoleGroup = document.getElementById("signupRoleGroup");
+  const adminHint = document.getElementById("adminHint");
+  const authError = document.getElementById("authError");
+  const authSuccess = document.getElementById("authSuccess");
+
+  const currentUserName = document.getElementById("currentUserName");
+  const currentUserRole = document.getElementById("currentUserRole");
   const statTotal = document.getElementById("statTotal");
   const statAvailable = document.getElementById("statAvailable");
   const statReserved = document.getElementById("statReserved");
@@ -172,13 +176,35 @@
   const reservationsList = document.getElementById("reservationsList");
   const activeResCount = document.getElementById("activeResCount");
   const activityLog = document.getElementById("activityLog");
-  const demoSpeedToggle = document.getElementById("demoSpeedToggle");
+  const clearLogBtn = document.getElementById("clearLogBtn");
   const statusFilterSelect = document.getElementById("statusFilter");
   const slotModal = document.getElementById("slotModal");
   const modalTitle = document.getElementById("modalTitle");
   const modalBody = document.getElementById("modalBody");
 
-  /** Create a single slot button element. */
+  function setAuthMessage(errMsg, okMsg = "") {
+    authError.style.display = errMsg ? "block" : "none";
+    authError.textContent = errMsg || "";
+    authSuccess.style.display = okMsg ? "block" : "none";
+    authSuccess.textContent = okMsg || "";
+  }
+
+  function renderAuthUI() {
+    document.querySelectorAll(".auth-tab").forEach((tab) => {
+      const active = tab.dataset.authMode === authMode;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", String(active));
+    });
+    document.querySelectorAll(".role-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.portal === authPortal);
+    });
+
+    loginForm.style.display = authMode === "login" ? "block" : "none";
+    signupForm.style.display = authMode === "signup" ? "block" : "none";
+    signupRoleGroup.style.display = authPortal === "user" ? "block" : "none";
+    adminHint.style.display = authMode === "login" && authPortal === "admin" ? "block" : "none";
+  }
+
   function createSlotElement(slot) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -188,18 +214,18 @@
     btn.dataset.slotId = slot.id;
 
     let statusText = "Available";
-    let metaText = "Click to book";
+    let metaText = "Click to reserve";
 
     if (slot.status === "reserved") {
       const remaining = slot.expiresAt - Date.now();
       statusText = `Reserved • ${formatTime(remaining)}`;
-      metaText = slot.holder || "Reserved";
+      metaText = slot.holder ? `${slot.holder} (${slot.holderRole || "User"})` : "Reserved";
       if (slot.waitlist.length > 0) {
         metaText += ` (+${slot.waitlist.length} waiting)`;
       }
     } else if (slot.status === "occupied") {
       statusText = "Occupied";
-      metaText = slot.holder || "In use";
+      metaText = slot.holder ? `${slot.holder} (${slot.holderRole || "User"})` : "In use";
     }
 
     btn.innerHTML = `
@@ -211,33 +237,38 @@
     return btn;
   }
 
-  /** Update bus occupancy status banner for Fulbaria route awareness. */
   function renderBusAlert() {
     const buses = state.slots.filter((s) => s.type === "bus");
     const avail = buses.filter((s) => s.status === "available");
-    const fulbariaSlot = buses.find(
-      (s) => s.holder && s.holder.toLowerCase().includes("fulbaria")
-    );
 
     busAlertBox.className = "alert-box show";
-    if (fulbariaSlot) {
-      busAlertBox.classList.add("alert-success");
-      busAlertBox.innerHTML = `<strong>Fulbaria Route Bus Planned:</strong> Assigned to slot <strong>${escapeHtml(
-        fulbariaSlot.id
-      )}</strong> (${escapeHtml(fulbariaSlot.status.toUpperCase())}).`;
-    } else if (avail.length === 0) {
+    if (avail.length === 0) {
       busAlertBox.classList.add("alert-danger");
-      busAlertBox.innerHTML = `<strong>Capacity Alert:</strong> All ${buses.length} bus slots are currently occupied or reserved. Management must arrange an <strong>additional or alternative designated parking area</strong> for the upcoming Fulbaria route bus.`;
+      busAlertBox.innerHTML = `<strong>Capacity Alert:</strong> All ${buses.length} bus slots are currently occupied or reserved. Management should designate an <strong>additional or alternative bus parking area</strong>.`;
     } else {
-      busAlertBox.classList.add("alert-warning");
-      busAlertBox.innerHTML = `<strong>Notice:</strong> ${avail.length} of ${buses.length} bus slot(s) available (${avail
+      busAlertBox.classList.add("alert-success");
+      busAlertBox.innerHTML = `<strong>Bus Parking Status:</strong> ${avail.length} of ${buses.length} bus slot(s) currently available (${avail
         .map((s) => s.id)
-        .join(", ")}). Use the planner below to assign the upcoming Fulbaria route bus in advance.`;
+        .join(", ")}).`;
     }
   }
 
-  /** Render all UI sections from current state. */
   function render() {
+    if (!state.currentUser) {
+      authView.style.display = "flex";
+      appView.style.display = "none";
+      renderAuthUI();
+      return;
+    }
+
+    authView.style.display = "none";
+    appView.style.display = "block";
+
+    currentUserName.textContent = state.currentUser.name;
+    currentUserRole.textContent = state.currentUser.role;
+    currentUserRole.className = `role-badge${isAdmin() ? " role-admin" : ""}`;
+    clearLogBtn.style.display = isAdmin() ? "inline-flex" : "none";
+
     const total = state.slots.length;
     const avail = state.slots.filter((s) => s.status === "available").length;
     const res = state.slots.filter((s) => s.status === "reserved").length;
@@ -248,10 +279,8 @@
     statReserved.textContent = res;
     statOccupied.textContent = occ;
 
-    demoSpeedToggle.checked = Boolean(state.demoSpeed);
     statusFilterSelect.value = state.statusFilter || "all";
 
-    // Zone visibility
     document.querySelectorAll(".tab").forEach((tab) => {
       const active = tab.dataset.zone === state.activeZone;
       tab.classList.toggle("active", active);
@@ -262,7 +291,6 @@
       el.classList.toggle("hidden", state.activeZone !== "all" && state.activeZone !== z);
     });
 
-    // Zone grids
     motoLeftGrid.innerHTML = "";
     motoRightGrid.innerHTML = "";
     carGrid.innerHTML = "";
@@ -288,14 +316,13 @@
 
     renderBusAlert();
 
-    // Active reservations list
     const reservedSlots = state.slots.filter((s) => s.status === "reserved");
     activeResCount.textContent = reservedSlots.length;
     reservationsList.innerHTML = "";
 
     if (reservedSlots.length === 0) {
       reservationsList.innerHTML =
-        '<p class="empty-state">No active reservations. Click any green slot above to reserve it.</p>';
+        '<p class="empty-state">No active reservations. Click any available slot above to reserve it.</p>';
     } else {
       reservedSlots.forEach((slot) => {
         const remaining = slot.expiresAt - Date.now();
@@ -303,26 +330,30 @@
           slot.waitlist.length > 0
             ? ` • Next in queue: ${slot.waitlist[0].holder}`
             : "";
+        const allowed = canManageSlot(slot);
         const item = document.createElement("div");
         item.className = "res-item";
         item.innerHTML = `
           <div class="res-info">
-            <strong>${escapeHtml(slot.id)} — ${escapeHtml(slot.holder)}</strong>
+            <strong>${escapeHtml(slot.id)} — ${escapeHtml(slot.holder)} (${escapeHtml(slot.holderRole || "User")})</strong>
             <div class="res-sub">
               Vehicle: ${escapeHtml(slot.vehicle || "N/A")} • Waitlist: ${slot.waitlist.length}${escapeHtml(nextInfo)}
             </div>
           </div>
           <div class="res-actions">
             <span class="timer-pill" data-timer-pill="${escapeHtml(slot.id)}">${formatTime(remaining)}</span>
-            <button type="button" class="btn btn-small btn-success" data-action="confirm" data-id="${escapeHtml(slot.id)}">Confirm Arrival</button>
-            <button type="button" class="btn btn-small btn-outline" data-action="cancel" data-id="${escapeHtml(slot.id)}">Cancel</button>
+            ${
+              allowed
+                ? `<button type="button" class="btn btn-small btn-success" data-action="confirm" data-id="${escapeHtml(slot.id)}">Confirm Arrival</button>
+                   <button type="button" class="btn btn-small btn-outline" data-action="cancel" data-id="${escapeHtml(slot.id)}">Cancel</button>`
+                : ""
+            }
           </div>
         `;
         reservationsList.appendChild(item);
       });
     }
 
-    // Activity log
     activityLog.innerHTML = "";
     if (state.logs.length === 0) {
       activityLog.innerHTML = '<li class="empty-state">No activity recorded yet.</li>';
@@ -335,7 +366,6 @@
     }
   }
 
-  /** Update only countdown text in-place every second to avoid DOM click flicker. */
   function updateCountdownsInPlace() {
     const now = Date.now();
     state.slots.forEach((slot) => {
@@ -355,19 +385,17 @@
     });
   }
 
-  /** Confirm arrival for a reserved slot -> becomes occupied. */
   function confirmArrival(slotId) {
     const slot = state.slots.find((s) => s.id === slotId);
-    if (!slot || slot.status !== "reserved") return;
+    if (!slot || slot.status !== "reserved" || !canManageSlot(slot)) return;
     slot.status = "occupied";
     slot.expiresAt = null;
     slot.waitlist = [];
-    addLog(`Booking confirmed: ${slot.holder} arrived at slot ${slot.id} (now Occupied).`);
+    addLog(`Booking confirmed: ${slot.holder} (${slot.holderRole}) arrived at slot ${slot.id}.`);
     saveState();
     render();
   }
 
-  /** Cancel reservation or release occupied slot, promoting next in waitlist if any. */
   function releaseOrPromote(slotId, reason) {
     const slot = state.slots.find((s) => s.id === slotId);
     if (!slot) return;
@@ -377,15 +405,19 @@
       const nextUser = slot.waitlist.shift();
       slot.status = "reserved";
       slot.holder = nextUser.holder;
+      slot.holderEmail = nextUser.holderEmail;
+      slot.holderRole = nextUser.holderRole;
       slot.vehicle = nextUser.vehicle;
       slot.graceMinutes = nextUser.graceMinutes;
-      slot.expiresAt = Date.now() + getGraceDurationMs(nextUser.graceMinutes);
+      slot.expiresAt = Date.now() + nextUser.graceMinutes * 60 * 1000;
       addLog(
-        `${reason} for ${prevHolder} on ${slot.id}. Slot automatically reallocated to next requester: ${nextUser.holder}.`
+        `${reason} for ${prevHolder} on ${slot.id}. Slot automatically reallocated to next requester: ${nextUser.holder} (${nextUser.holderRole}).`
       );
     } else {
       slot.status = "available";
       slot.holder = null;
+      slot.holderEmail = null;
+      slot.holderRole = null;
       slot.vehicle = null;
       slot.expiresAt = null;
       slot.waitlist = [];
@@ -402,147 +434,259 @@
     box.style.display = "block";
   }
 
-  /** Open modal for a clicked slot. */
   function openSlotModal(slotId) {
     const slot = state.slots.find((s) => s.id === slotId);
-    if (!slot) return;
+    if (!slot || !state.currentUser) return;
     selectedSlotId = slotId;
+
+    const user = state.currentUser;
+    const adminUser = isAdmin();
 
     if (slot.status === "available") {
       modalTitle.textContent = `Reserve Slot ${slot.id} (${slot.type.toUpperCase()})`;
       modalBody.innerHTML = `
         <div id="modalError" class="modal-error" style="display:none;"></div>
         <div class="form-group">
-          <label for="holderInput">User Name / ID</label>
-          <input id="holderInput" type="text" required placeholder="e.g. Rahim (CSE-22)" />
+          <label for="holderInput">User Name</label>
+          <input id="holderInput" type="text" required value="${escapeHtml(adminUser ? "" : user.name)}" ${adminUser ? 'placeholder="Driver / User Name"' : "readonly"} />
         </div>
         <div class="form-group">
-          <label for="vehicleInput">Vehicle / Route Number</label>
-          <input id="vehicleInput" type="text" required placeholder="e.g. DHA-LA-4521" />
+          <label for="vehicleInput">Vehicle Number</label>
+          <input id="vehicleInput" type="text" required value="${escapeHtml(adminUser ? "" : user.vehicle || "")}" placeholder="e.g. DHA-LA-4521" />
         </div>
         <div class="form-group">
           <label for="graceSelect">Reservation Grace Period</label>
           <select id="graceSelect">
-            <option value="10">10 Minutes ${state.demoSpeed ? "(15s in Demo Mode)" : ""}</option>
-            <option value="15">15 Minutes ${state.demoSpeed ? "(15s in Demo Mode)" : ""}</option>
+            <option value="10">10 Minutes</option>
+            <option value="15">15 Minutes</option>
           </select>
         </div>
         <div class="modal-footer">
-          <button type="button" id="occupyDirectBtn" class="btn btn-outline">Mark Occupied (Walk-in)</button>
+          ${
+            adminUser
+              ? '<button type="button" id="occupyDirectBtn" class="btn btn-outline">Assign Occupied</button>'
+              : ""
+          }
           <button type="submit" class="btn btn-primary">Reserve Slot</button>
         </div>
       `;
 
-      document.getElementById("occupyDirectBtn").addEventListener("click", () => {
-        const holder = document.getElementById("holderInput").value.trim() || "Walk-in User";
-        const vehicle = document.getElementById("vehicleInput").value.trim() || "N/A";
-        const dup = findActiveVehicleSlot(vehicle, slot.id);
-        if (dup) {
-          showModalError(`Vehicle "${vehicle}" is already ${dup.status} in slot ${dup.id}.`);
-          return;
-        }
-        slot.status = "occupied";
-        slot.holder = holder;
-        slot.vehicle = vehicle;
-        slot.expiresAt = null;
-        slot.waitlist = [];
-        addLog(`Walk-in arrival: ${holder} parked at slot ${slot.id}.`);
-        saveState();
-        slotModal.close();
-        render();
-      });
+      const occupyBtn = document.getElementById("occupyDirectBtn");
+      if (occupyBtn) {
+        occupyBtn.addEventListener("click", () => {
+          const holder = document.getElementById("holderInput").value.trim() || "Assigned Vehicle";
+          const vehicle = document.getElementById("vehicleInput").value.trim() || "N/A";
+          const dup = findActiveVehicleSlot(vehicle, slot.id);
+          if (dup) {
+            showModalError(`Vehicle "${vehicle}" is already ${dup.status} in slot ${dup.id}.`);
+            return;
+          }
+          slot.status = "occupied";
+          slot.holder = holder;
+          slot.holderEmail = user.email;
+          slot.holderRole = "Admin Assigned";
+          slot.vehicle = vehicle;
+          slot.expiresAt = null;
+          slot.waitlist = [];
+          addLog(`Admin assigned ${holder} (${vehicle}) to slot ${slot.id} (Occupied).`);
+          saveState();
+          slotModal.close();
+          render();
+        });
+      }
     } else if (slot.status === "reserved") {
       const remaining = formatTime(slot.expiresAt - Date.now());
       const queueNames =
         slot.waitlist.length > 0
           ? slot.waitlist.map((w, idx) => `${idx + 1}. ${w.holder} (${w.vehicle})`).join(", ")
           : "None";
+      const allowed = canManageSlot(slot);
+
       modalTitle.textContent = `Slot ${slot.id} — Reserved`;
       modalBody.innerHTML = `
         <div id="modalError" class="modal-error" style="display:none;"></div>
-        <p><strong>Current Holder:</strong> ${escapeHtml(slot.holder)}</p>
+        <p><strong>Reserved By:</strong> ${escapeHtml(slot.holder)} (${escapeHtml(slot.holderRole || "User")})</p>
         <p><strong>Vehicle:</strong> ${escapeHtml(slot.vehicle || "N/A")}</p>
         <p><strong>Time Remaining:</strong> <span id="modalTimer">${remaining}</span></p>
         <p><strong>Waitlist Queue (${slot.waitlist.length}):</strong> ${escapeHtml(queueNames)}</p>
         <hr style="margin: 0.9rem 0; border: 0; border-top: 1px solid var(--border);" />
         <div class="form-group">
-          <label for="waitHolderInput">Request This Slot (Join Waitlist)</label>
-          <input id="waitHolderInput" type="text" placeholder="Next user name / ID" />
-        </div>
-        <div class="form-group">
-          <input id="waitVehicleInput" type="text" placeholder="Next user vehicle number" />
+          <label for="waitVehicleInput">Request This Slot (Join Waitlist Queue)</label>
+          <input id="waitVehicleInput" type="text" value="${escapeHtml(user.vehicle || "")}" placeholder="Your vehicle number (e.g. DHA-LA-8821)" />
         </div>
         <div class="modal-footer">
           <button type="button" id="joinWaitlistBtn" class="btn btn-outline">Join Queue</button>
-          <button type="button" id="modalCancelResBtn" class="btn btn-danger">Cancel Booking</button>
-          <button type="button" id="modalConfirmBtn" class="btn btn-success">Confirm Arrival</button>
+          ${
+            allowed
+              ? `<button type="button" id="modalCancelResBtn" class="btn btn-danger">Cancel Booking</button>
+                 <button type="button" id="modalConfirmBtn" class="btn btn-success">Confirm Arrival</button>`
+              : ""
+          }
         </div>
       `;
 
-      document.getElementById("modalConfirmBtn").addEventListener("click", () => {
-        confirmArrival(slot.id);
-        slotModal.close();
-      });
-      document.getElementById("modalCancelResBtn").addEventListener("click", () => {
-        releaseOrPromote(slot.id, "Reservation cancelled manually");
-        slotModal.close();
-      });
+      const confirmBtn = document.getElementById("modalConfirmBtn");
+      if (confirmBtn) {
+        confirmBtn.addEventListener("click", () => {
+          confirmArrival(slot.id);
+          slotModal.close();
+        });
+      }
+      const cancelBtn = document.getElementById("modalCancelResBtn");
+      if (cancelBtn) {
+        cancelBtn.addEventListener("click", () => {
+          releaseOrPromote(slot.id, `Reservation cancelled by ${user.name}`);
+          slotModal.close();
+        });
+      }
       document.getElementById("joinWaitlistBtn").addEventListener("click", () => {
-        const wHolder = document.getElementById("waitHolderInput").value.trim();
         const wVehicle = document.getElementById("waitVehicleInput").value.trim() || "N/A";
-        if (!wHolder) {
-          showModalError("Please enter a user name/ID to join the queue.");
-          return;
-        }
-        const alreadyInQueue = slot.waitlist.some(
-          (w) => w.holder.toLowerCase() === wHolder.toLowerCase()
-        );
-        if (alreadyInQueue || slot.holder.toLowerCase() === wHolder.toLowerCase()) {
-          showModalError(`${wHolder} already holds or is queued for slot ${slot.id}.`);
+        const alreadyInQueue = slot.waitlist.some((w) => w.holderEmail === user.email);
+        if (alreadyInQueue || slot.holderEmail === user.email) {
+          showModalError(`You already hold or are queued for slot ${slot.id}.`);
           return;
         }
         slot.waitlist.push({
-          holder: wHolder,
+          holder: user.name,
+          holderEmail: user.email,
+          holderRole: user.role,
           vehicle: wVehicle,
           graceMinutes: 10
         });
         addLog(
-          `${wHolder} requested reserved slot ${slot.id} and was added to the priority queue (original user retains priority until timer expires).`
+          `${user.name} (${user.role}) joined the priority waitlist for slot ${slot.id}.`
         );
         saveState();
         slotModal.close();
         render();
       });
     } else {
+      const allowed = canManageSlot(slot);
       modalTitle.textContent = `Slot ${slot.id} — Occupied`;
       modalBody.innerHTML = `
-        <p><strong>Occupant:</strong> ${escapeHtml(slot.holder || "N/A")}</p>
+        <p><strong>Occupant:</strong> ${escapeHtml(slot.holder || "N/A")} (${escapeHtml(slot.holderRole || "User")})</p>
         <p><strong>Vehicle:</strong> ${escapeHtml(slot.vehicle || "N/A")}</p>
         <div class="modal-footer">
-          <button type="button" id="releaseSlotBtn" class="btn btn-danger">Vehicle Left (Release Slot)</button>
+          ${
+            allowed
+              ? '<button type="button" id="releaseSlotBtn" class="btn btn-danger">Vehicle Left (Release Slot)</button>'
+              : '<span style="font-size:0.82rem;color:var(--muted);">Only the occupant or Admin can release this slot.</span>'
+          }
         </div>
       `;
-      document.getElementById("releaseSlotBtn").addEventListener("click", () => {
-        releaseOrPromote(slot.id, "Vehicle departed");
-        slotModal.close();
-      });
+      const releaseBtn = document.getElementById("releaseSlotBtn");
+      if (releaseBtn) {
+        releaseBtn.addEventListener("click", () => {
+          releaseOrPromote(slot.id, "Vehicle departed");
+          slotModal.close();
+        });
+      }
     }
 
     slotModal.showModal();
   }
 
-  // Handle reservation form submit
+  // Auth Events
+  document.querySelectorAll(".auth-tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      authMode = tab.dataset.authMode;
+      setAuthMessage("", "");
+      renderAuthUI();
+    });
+  });
+
+  document.querySelectorAll(".role-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      authPortal = btn.dataset.portal;
+      setAuthMessage("", "");
+      renderAuthUI();
+    });
+  });
+
+  loginForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+    const password = document.getElementById("loginPassword").value;
+
+    const user = state.users.find(
+      (u) => u.email.toLowerCase() === email && u.password === password
+    );
+    if (!user) {
+      setAuthMessage("Invalid email/ID or password.");
+      return;
+    }
+    if (authPortal === "admin" && user.role !== "Admin") {
+      setAuthMessage("This account is not an Admin account. Switch to Student / Teacher / Staff.");
+      return;
+    }
+    if (authPortal === "user" && user.role === "Admin") {
+      setAuthMessage("Admin accounts must log in through the Admin Control portal.");
+      return;
+    }
+
+    state.currentUser = {
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      vehicle: user.vehicle || ""
+    };
+    addLog(`${user.name} (${user.role}) logged in.`);
+    saveState();
+    loginForm.reset();
+    setAuthMessage("", "");
+    render();
+  });
+
+  signupForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("signupName").value.trim();
+    const role = authPortal === "admin" ? "Admin" : document.getElementById("signupRole").value;
+    const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+    const vehicle = document.getElementById("signupVehicle").value.trim();
+    const password = document.getElementById("signupPassword").value;
+
+    if (!name || !email || password.length < 4) {
+      setAuthMessage("Please fill all required fields (password min 4 chars).");
+      return;
+    }
+
+    const exists = state.users.some((u) => u.email.toLowerCase() === email);
+    if (exists) {
+      setAuthMessage("An account with this Email/ID already exists. Please log in.");
+      return;
+    }
+
+    const newUser = { name, email, password, role, vehicle };
+    state.users.push(newUser);
+    state.currentUser = { name, email, role, vehicle };
+    addLog(`New ${role} account registered: ${name}.`);
+    saveState();
+    signupForm.reset();
+    setAuthMessage("", "");
+    render();
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    if (state.currentUser) {
+      addLog(`${state.currentUser.name} logged out.`);
+    }
+    state.currentUser = null;
+    saveState();
+    render();
+  });
+
+  // Reservation Form Submit
   document.getElementById("slotForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const slot = state.slots.find((s) => s.id === selectedSlotId);
-    if (!slot || slot.status !== "available") return;
+    if (!slot || slot.status !== "available" || !state.currentUser) return;
 
     const holder = document.getElementById("holderInput").value.trim();
     const vehicle = document.getElementById("vehicleInput").value.trim();
     const graceMinutes = Number(document.getElementById("graceSelect").value) || 10;
 
     if (!holder || !vehicle) {
-      showModalError("Please enter both User Name/ID and Vehicle Number.");
+      showModalError("Please enter both User Name and Vehicle Number.");
       return;
     }
 
@@ -554,63 +698,34 @@
 
     slot.status = "reserved";
     slot.holder = holder;
+    slot.holderEmail = state.currentUser.email;
+    slot.holderRole = isAdmin() ? "Admin Assigned" : state.currentUser.role;
     slot.vehicle = vehicle;
     slot.graceMinutes = graceMinutes;
-    slot.expiresAt = Date.now() + getGraceDurationMs(graceMinutes);
+    slot.expiresAt = Date.now() + graceMinutes * 60 * 1000;
     slot.waitlist = [];
 
     addLog(
-      `Booked slot ${slot.id} for ${holder} (${vehicle}) with a ${
-        state.demoSpeed ? "15s demo" : graceMinutes + "-min"
-      } countdown timer.`
+      `Booked slot ${slot.id} for ${holder} (${slot.holderRole}, ${vehicle}) with a ${graceMinutes}-minute countdown.`
     );
     saveState();
     slotModal.close();
     render();
   });
 
-  // Active Reservations action buttons (event delegation)
   reservationsList.addEventListener("click", (e) => {
     const btn = e.target.closest("button[data-action]");
     if (!btn) return;
     const { action, id } = btn.dataset;
     if (action === "confirm") confirmArrival(id);
-    if (action === "cancel") releaseOrPromote(id, "Reservation cancelled manually");
+    if (action === "cancel") {
+      const slot = state.slots.find((s) => s.id === id);
+      if (slot && canManageSlot(slot)) {
+        releaseOrPromote(id, `Reservation cancelled by ${state.currentUser.name}`);
+      }
+    }
   });
 
-  // Fulbaria Route Bus Advance Planner
-  document.getElementById("planFulbariaBtn").addEventListener("click", () => {
-    const buses = state.slots.filter((s) => s.type === "bus");
-    const existing = buses.find(
-      (s) => s.holder && s.holder.toLowerCase().includes("fulbaria")
-    );
-    if (existing) {
-      addLog(`Fulbaria route bus is already assigned to slot ${existing.id}.`);
-      saveState();
-      render();
-      return;
-    }
-
-    const availBusSlot = buses.find((s) => s.status === "available");
-    if (availBusSlot) {
-      availBusSlot.status = "reserved";
-      availBusSlot.holder = "Fulbaria Route Bus (Planned)";
-      availBusSlot.vehicle = "FULBARIA-BUS-NEW";
-      availBusSlot.graceMinutes = 15;
-      availBusSlot.expiresAt = Date.now() + getGraceDurationMs(15);
-      addLog(
-        `Advance Planning: Assigned Fulbaria Route Bus to available bus slot ${availBusSlot.id}.`
-      );
-    } else {
-      addLog(
-        "OVERFLOW ALERT: No bus slots available for the upcoming Fulbaria route bus. Additional or alternative parking area required."
-      );
-    }
-    saveState();
-    render();
-  });
-
-  // Zone Tabs & Status Filter
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
       state.activeZone = tab.dataset.zone;
@@ -625,27 +740,9 @@
     render();
   });
 
-  // Demo Speed Toggle
-  demoSpeedToggle.addEventListener("change", () => {
-    state.demoSpeed = demoSpeedToggle.checked;
-    addLog(
-      state.demoSpeed
-        ? "Demo Timer enabled: new reservations use a 15-second countdown."
-        : "Demo Timer disabled: reservations use standard 10/15-minute countdowns."
-    );
-    saveState();
-    render();
-  });
-
-  // Clear Log & Reset Demo
-  document.getElementById("clearLogBtn").addEventListener("click", () => {
+  clearLogBtn.addEventListener("click", () => {
+    if (!isAdmin()) return;
     state.logs = [];
-    saveState();
-    render();
-  });
-
-  document.getElementById("resetBtn").addEventListener("click", () => {
-    state = createInitialState();
     saveState();
     render();
   });
@@ -654,12 +751,10 @@
     slotModal.close();
   });
 
-  // Close modal when clicking backdrop
   slotModal.addEventListener("click", (e) => {
     if (e.target === slotModal) slotModal.close();
   });
 
-  // 1-second live countdown tick & automatic expiration handler
   setInterval(() => {
     const now = Date.now();
     let expiredAny = false;
@@ -674,7 +769,7 @@
       }
     });
 
-    if (!expiredAny && state.slots.some((s) => s.status === "reserved")) {
+    if (!expiredAny && state.currentUser && state.slots.some((s) => s.status === "reserved")) {
       updateCountdownsInPlace();
     }
   }, 1000);
