@@ -1058,7 +1058,8 @@
     render();
   }
 
-  document.getElementById("logoutBtn").addEventListener("click", performLogout);
+  const logoutBtn = document.getElementById("logoutBtn");
+  if (logoutBtn) logoutBtn.addEventListener("click", performLogout);
 
   // 3-Dot Account Menu
   const accountMenuWrap = document.getElementById("accountMenuWrap");
