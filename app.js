@@ -123,6 +123,15 @@
       users: [
         {
           name: "Parking Admin",
+          email: "admin@baust.edu.bd",
+          password: "admin123",
+          role: "Admin",
+          status: "approved",
+          note: "Main Administrator",
+          vehicle: ""
+        },
+        {
+          name: "Parking Admin",
           email: "admin@baust.edu",
           password: "admin123",
           role: "Admin",
@@ -314,8 +323,8 @@
     const signupEmailEl = document.getElementById("signupEmail");
 
     if (authPortal === "admin") {
-      loginEmailEl.placeholder = "e.g. admin@baust.edu or ID";
-      signupEmailEl.placeholder = "e.g. id@baust.edu.bd";
+      loginEmailEl.placeholder = "e.g. admin@baust.edu.bd";
+      signupEmailEl.placeholder = "e.g. admin@baust.edu.bd";
     } else {
       loginEmailEl.placeholder = "e.g. id@baust.edu.bd";
       signupEmailEl.placeholder = "e.g. id@baust.edu.bd";
