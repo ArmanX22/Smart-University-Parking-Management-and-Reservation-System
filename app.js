@@ -274,6 +274,7 @@
   const signupTabBtn = document.getElementById("signupTabBtn");
   const loginForm = document.getElementById("loginForm");
   const signupForm = document.getElementById("signupForm");
+  const loginRoleGroup = document.getElementById("loginRoleGroup");
   const signupRoleGroup = document.getElementById("signupRoleGroup");
   const signupVehicleGroup = document.getElementById("signupVehicleGroup");
   const adminNoteGroup = document.getElementById("adminNoteGroup");
@@ -320,6 +321,7 @@
 
   function updateEmailPlaceholders() {
     const loginEmailEl = document.getElementById("loginEmail");
+    const loginRoleEl = document.getElementById("loginRole");
     const signupEmailEl = document.getElementById("signupEmail");
     const signupEmailHintEl = document.getElementById("signupEmailHint");
     const signupRoleEl = document.getElementById("signupRole");
@@ -332,7 +334,10 @@
           "Required: Official BAUST email only (<strong>e.g. name@baust.edu.bd</strong>)";
       }
     } else {
-      loginEmailEl.placeholder = "e.g. id/name@baust.edu.bd";
+      const loginRoleVal = loginRoleEl ? loginRoleEl.value : "Student";
+      loginEmailEl.placeholder =
+        loginRoleVal === "Student" ? "e.g. id@baust.edu.bd" : "e.g. name@baust.edu.bd";
+
       const roleVal = signupRoleEl ? signupRoleEl.value : "Student";
       const exampleEmail = roleVal === "Student" ? "id@baust.edu.bd" : "name@baust.edu.bd";
       signupEmailEl.placeholder = `e.g. ${exampleEmail}`;
@@ -356,6 +361,9 @@
 
     loginForm.style.display = authMode === "login" ? "block" : "none";
     signupForm.style.display = authMode === "signup" ? "block" : "none";
+    if (loginRoleGroup) {
+      loginRoleGroup.style.display = authPortal === "user" ? "block" : "none";
+    }
     signupRoleGroup.style.display = authPortal === "user" ? "block" : "none";
     signupVehicleGroup.style.display = authPortal === "user" ? "block" : "none";
     adminNoteGroup.style.display = authPortal === "admin" ? "block" : "none";
@@ -839,6 +847,7 @@
     });
   });
 
+  document.getElementById("loginRole").addEventListener("change", updateEmailPlaceholders);
   document.getElementById("signupRole").addEventListener("change", updateEmailPlaceholders);
 
   const eyeOpenSvg = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
@@ -875,6 +884,15 @@
     if (authPortal === "user" && user.role === "Admin") {
       setAuthMessage("Admin accounts must log in through the Admin Control portal.");
       return;
+    }
+    if (authPortal === "user") {
+      const selectedLoginRole = document.getElementById("loginRole").value;
+      if (user.role !== selectedLoginRole) {
+        setAuthMessage(
+          `This account is registered as ${user.role}. Please select "${user.role}" in the Role dropdown.`
+        );
+        return;
+      }
     }
     if (user.role === "Admin" && user.status === "pending") {
       setAuthMessage("Your Admin access request is pending approval from the Main Admin.");

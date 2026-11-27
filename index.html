@@ -33,9 +33,17 @@
 
       <!-- Login Form -->
       <form id="loginForm" class="auth-form">
+        <div class="form-group" id="loginRoleGroup">
+          <label for="loginRole">Role</label>
+          <select id="loginRole">
+            <option value="Student">Student</option>
+            <option value="Teacher">Teacher</option>
+            <option value="Staff">Staff</option>
+          </select>
+        </div>
         <div class="form-group">
           <label for="loginEmail">University Email / ID</label>
-          <input id="loginEmail" type="text" required placeholder="e.g. id/name@baust.edu.bd" />
+          <input id="loginEmail" type="text" required placeholder="e.g. id@baust.edu.bd" />
         </div>
         <div class="form-group">
           <label for="loginPassword">Password</label>
