@@ -63,17 +63,34 @@ body {
 .baust-crest {
   display: flex;
   justify-content: center;
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.baust-logo-img {
+  height: 88px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+.baust-logo-header {
+  height: 46px;
+  width: 46px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 3px;
 }
 
 .uni-kicker {
   display: block;
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  line-height: 1.35;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
   color: var(--primary);
-  margin-bottom: 0.2rem;
+  margin-bottom: 0.35rem;
 }
 
 .auth-brand {
