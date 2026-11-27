@@ -82,6 +82,7 @@
           vehicle: ""
         }
       ],
+      adminInvites: [],
       currentUser: null,
       slots,
       logs: [
@@ -104,6 +105,7 @@
         return createInitialState();
       }
       if (!parsed.statusFilter) parsed.statusFilter = "all";
+      if (!Array.isArray(parsed.adminInvites)) parsed.adminInvites = [];
       return parsed;
     } catch {
       return createInitialState();
@@ -152,12 +154,20 @@
   // DOM References
   const authView = document.getElementById("authView");
   const appView = document.getElementById("appView");
+  const authModeTabs = document.getElementById("authModeTabs");
+  const signupTabBtn = document.getElementById("signupTabBtn");
   const loginForm = document.getElementById("loginForm");
   const signupForm = document.getElementById("signupForm");
   const signupRoleGroup = document.getElementById("signupRoleGroup");
-  const adminHint = document.getElementById("adminHint");
+  const signupVehicleGroup = document.getElementById("signupVehicleGroup");
+  const adminAccessIdGroup = document.getElementById("adminAccessIdGroup");
+  const adminInviteToggle = document.getElementById("adminInviteToggle");
+  const backToAdminLogin = document.getElementById("backToAdminLogin");
+  const signupSubmitBtn = document.getElementById("signupSubmitBtn");
   const authError = document.getElementById("authError");
   const authSuccess = document.getElementById("authSuccess");
+  const adminAccessPanel = document.getElementById("adminAccessPanel");
+  const adminInvitesList = document.getElementById("adminInvitesList");
 
   const currentUserName = document.getElementById("currentUserName");
   const currentUserRole = document.getElementById("currentUserRole");
@@ -190,6 +200,14 @@
   }
 
   function renderAuthUI() {
+    if (authPortal === "admin") {
+      signupTabBtn.style.display = "none";
+      authModeTabs.style.gridTemplateColumns = "1fr";
+    } else {
+      signupTabBtn.style.display = "block";
+      authModeTabs.style.gridTemplateColumns = "1fr 1fr";
+    }
+
     document.querySelectorAll(".auth-tab").forEach((tab) => {
       const active = tab.dataset.authMode === authMode;
       tab.classList.toggle("active", active);
@@ -202,7 +220,11 @@
     loginForm.style.display = authMode === "login" ? "block" : "none";
     signupForm.style.display = authMode === "signup" ? "block" : "none";
     signupRoleGroup.style.display = authPortal === "user" ? "block" : "none";
-    adminHint.style.display = authMode === "login" && authPortal === "admin" ? "block" : "none";
+    signupVehicleGroup.style.display = authPortal === "user" ? "block" : "none";
+    adminAccessIdGroup.style.display = authPortal === "admin" ? "block" : "none";
+    adminInviteToggle.style.display = authPortal === "admin" && authMode === "login" ? "block" : "none";
+    backToAdminLogin.style.display = authPortal === "admin" && authMode === "signup" ? "block" : "none";
+    signupSubmitBtn.textContent = authPortal === "admin" ? "Activate Admin Account" : "Create Account";
   }
 
   function createSlotElement(slot) {
@@ -363,6 +385,40 @@
         li.innerHTML = `<span class="log-time">[${escapeHtml(entry.time)}]</span>${escapeHtml(entry.text)}`;
         activityLog.appendChild(li);
       });
+    }
+
+    // Admin-Only Access Control Panel
+    if (isAdmin()) {
+      adminAccessPanel.style.display = "block";
+      adminInvitesList.innerHTML = "";
+      if (state.adminInvites.length === 0) {
+        adminInvitesList.innerHTML =
+          '<p class="empty-state">No Admin Access IDs generated yet. Click "Generate Unique Access ID" to authorize another Admin.</p>';
+      } else {
+        state.adminInvites.forEach((inv) => {
+          const row = document.createElement("div");
+          row.className = "invite-item";
+          row.innerHTML = `
+            <div>
+              <span class="invite-code">${escapeHtml(inv.code)}</span>
+              <span class="invite-status ${inv.used ? "invite-used" : "invite-unused"}">${
+            inv.used ? `Used by ${escapeHtml(inv.usedBy)}` : "Unused"
+          }</span>
+            </div>
+            <div class="res-actions">
+              ${
+                !inv.used
+                  ? `<button type="button" class="btn btn-small btn-outline" data-invite-action="copy" data-code="${escapeHtml(inv.code)}">Copy ID</button>
+                     <button type="button" class="btn btn-small btn-danger" data-invite-action="revoke" data-code="${escapeHtml(inv.code)}">Revoke</button>`
+                  : ""
+              }
+            </div>
+          `;
+          adminInvitesList.appendChild(row);
+        });
+      }
+    } else {
+      adminAccessPanel.style.display = "none";
     }
   }
 
@@ -598,9 +654,24 @@
   document.querySelectorAll(".role-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       authPortal = btn.dataset.portal;
+      authMode = "login";
       setAuthMessage("", "");
       renderAuthUI();
     });
+  });
+
+  document.getElementById("openAdminActivateBtn").addEventListener("click", () => {
+    authPortal = "admin";
+    authMode = "signup";
+    setAuthMessage("", "");
+    renderAuthUI();
+  });
+
+  document.getElementById("backToAdminLoginBtn").addEventListener("click", () => {
+    authPortal = "admin";
+    authMode = "login";
+    setAuthMessage("", "");
+    renderAuthUI();
   });
 
   loginForm.addEventListener("submit", (e) => {
@@ -644,10 +715,26 @@
     const email = document.getElementById("signupEmail").value.trim().toLowerCase();
     const vehicle = document.getElementById("signupVehicle").value.trim();
     const password = document.getElementById("signupPassword").value;
+    const accessId = document.getElementById("signupAccessId").value.trim().toUpperCase();
 
     if (!name || !email || password.length < 4) {
       setAuthMessage("Please fill all required fields (password min 4 chars).");
       return;
+    }
+
+    let matchedInvite = null;
+    if (authPortal === "admin") {
+      if (!accessId) {
+        setAuthMessage("A Unique Admin Access ID is required. Contact the main Admin.");
+        return;
+      }
+      matchedInvite = state.adminInvites.find(
+        (inv) => inv.code.toUpperCase() === accessId && !inv.used
+      );
+      if (!matchedInvite) {
+        setAuthMessage("Invalid or already used Admin Access ID. Access denied.");
+        return;
+      }
     }
 
     const exists = state.users.some((u) => u.email.toLowerCase() === email);
@@ -656,7 +743,12 @@
       return;
     }
 
-    const newUser = { name, email, password, role, vehicle };
+    if (matchedInvite) {
+      matchedInvite.used = true;
+      matchedInvite.usedBy = email;
+    }
+
+    const newUser = { name, email, password, role, vehicle: authPortal === "admin" ? "" : vehicle };
     state.users.push(newUser);
     addLog(`New ${role} account registered: ${name} (${email}).`);
     saveState();
@@ -666,8 +758,49 @@
     authMode = "login";
     document.getElementById("loginEmail").value = email;
     document.getElementById("loginPassword").value = "";
-    setAuthMessage("", "Account created successfully! Please log in with your email/ID and password.");
+    setAuthMessage(
+      "",
+      authPortal === "admin"
+        ? "Admin account activated! Please log in with your email/ID and password."
+        : "Account created successfully! Please log in with your email/ID and password."
+    );
     render();
+  });
+
+  document.getElementById("generateAdminIdBtn").addEventListener("click", () => {
+    if (!isAdmin()) return;
+    const suffix = Math.random().toString(36).substring(2, 6).toUpperCase() +
+      Math.floor(10 + Math.random() * 90);
+    const code = `BAUST-ADM-${suffix}`;
+    state.adminInvites.unshift({
+      code,
+      used: false,
+      usedBy: null,
+      createdAt: new Date().toLocaleTimeString()
+    });
+    addLog(`Admin ${state.currentUser.name} generated Unique Admin Access ID: ${code}.`);
+    saveState();
+    render();
+  });
+
+  adminInvitesList.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-invite-action]");
+    if (!btn || !isAdmin()) return;
+    const { inviteAction, code } = btn.dataset;
+    if (inviteAction === "copy") {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+      btn.textContent = "Copied!";
+      setTimeout(() => {
+        btn.textContent = "Copy ID";
+      }, 1500);
+    } else if (inviteAction === "revoke") {
+      state.adminInvites = state.adminInvites.filter((inv) => inv.code !== code);
+      addLog(`Admin ${state.currentUser.name} revoked Admin Access ID: ${code}.`);
+      saveState();
+      render();
+    }
   });
 
   document.getElementById("logoutBtn").addEventListener("click", () => {

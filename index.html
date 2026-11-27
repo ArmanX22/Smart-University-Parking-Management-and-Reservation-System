@@ -32,9 +32,9 @@
         <p>Serial-Based Parking Management &amp; Time-Limited Reservation</p>
       </div>
 
-      <div class="auth-mode-tabs" role="tablist">
+      <div class="auth-mode-tabs" role="tablist" id="authModeTabs">
         <button type="button" class="auth-tab active" data-auth-mode="login" role="tab" aria-selected="true">Log In</button>
-        <button type="button" class="auth-tab" data-auth-mode="signup" role="tab" aria-selected="false">Sign Up</button>
+        <button type="button" class="auth-tab" data-auth-mode="signup" role="tab" aria-selected="false" id="signupTabBtn">Sign Up</button>
       </div>
 
       <div class="role-switch" aria-label="Portal Type">
@@ -55,14 +55,18 @@
           <label for="loginPassword">Password</label>
           <input id="loginPassword" type="password" required placeholder="Enter your password" />
         </div>
-        <p id="adminHint" class="auth-hint" style="display:none;">
-          Default Admin: <strong>admin@uni.edu</strong> / Password: <strong>admin123</strong>
-        </p>
         <button type="submit" class="btn btn-primary btn-full">Log In</button>
+        <p id="adminInviteToggle" class="admin-invite-link" style="display:none;">
+          Have an Admin Access ID? <button type="button" id="openAdminActivateBtn" class="link-btn">Activate Admin Account</button>
+        </p>
       </form>
 
-      <!-- Sign Up Form -->
+      <!-- Sign Up Form (Public for Student/Teacher/Staff; Requires Unique Access ID for Admin) -->
       <form id="signupForm" class="auth-form" style="display:none;">
+        <div class="form-group" id="adminAccessIdGroup" style="display:none;">
+          <label for="signupAccessId">Unique Admin Access ID</label>
+          <input id="signupAccessId" type="text" placeholder="e.g. BAUST-ADM-4821" />
+        </div>
         <div class="form-group">
           <label for="signupName">Full Name</label>
           <input id="signupName" type="text" required placeholder="e.g. Arman Hossain" />
@@ -77,9 +81,9 @@
         </div>
         <div class="form-group">
           <label for="signupEmail">University Email / ID</label>
-          <input id="signupEmail" type="text" required placeholder="e.g. 22103045@uni.edu" />
+          <input id="signupEmail" type="text" required placeholder="e.g. 22103045@baust.edu.bd" />
         </div>
-        <div class="form-group">
+        <div class="form-group" id="signupVehicleGroup">
           <label for="signupVehicle">Default Vehicle Number (Optional)</label>
           <input id="signupVehicle" type="text" placeholder="e.g. DHA-LA-4521" />
         </div>
@@ -87,7 +91,10 @@
           <label for="signupPassword">Password</label>
           <input id="signupPassword" type="password" required minlength="4" placeholder="Minimum 4 characters" />
         </div>
-        <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+        <button type="submit" class="btn btn-primary btn-full" id="signupSubmitBtn">Create Account</button>
+        <p id="backToAdminLogin" class="admin-invite-link" style="display:none;">
+          Already activated? <button type="button" id="backToAdminLoginBtn" class="link-btn">Back to Admin Log In</button>
+        </p>
       </form>
     </div>
   </section>
@@ -237,6 +244,18 @@
           </div>
           <ul id="activityLog" class="activity-log"></ul>
         </div>
+      </section>
+
+      <!-- Admin-Only Access ID Management Panel -->
+      <section class="panel admin-access-panel" id="adminAccessPanel" style="display:none;">
+        <div class="panel-header">
+          <div>
+            <h2>Admin Access Control (Invite-Only)</h2>
+            <p class="zone-desc">Generate a one-time Unique Admin Access ID to authorize another Admin.</p>
+          </div>
+          <button type="button" id="generateAdminIdBtn" class="btn btn-primary">Generate Unique Access ID</button>
+        </div>
+        <div id="adminInvitesList" class="invites-list"></div>
       </section>
     </main>
   </div>
