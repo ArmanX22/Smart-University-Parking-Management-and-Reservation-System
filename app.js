@@ -1,5 +1,52 @@
 (() => {
   const STORAGE_KEY = "smart_uni_parking_prod_v1";
+  const SESSION_USER_KEY = "smart_uni_parking_session_user_v1";
+
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAP2W6TopoUIRC8871mWDp7j_Bu8WHSxKA",
+    authDomain: "smartunipark.firebaseapp.com",
+    databaseURL: "https://smartunipark-default-rtdb.firebaseio.com",
+    projectId: "smartunipark",
+    storageBucket: "smartunipark.firebasestorage.app",
+    messagingSenderId: "142974264720",
+    appId: "1:142974264720:web:896e68cd272efc38823f15"
+  };
+
+  let db = null;
+  try {
+    if (typeof firebase !== "undefined") {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(FIREBASE_CONFIG);
+      }
+      db = firebase.database();
+    }
+  } catch (err) {
+    console.warn("Firebase init fallback to localStorage:", err);
+  }
+
+  function userDbKey(email) {
+    return String(email || "")
+      .trim()
+      .toLowerCase()
+      .replace(/[.#$\[\]/]/g, "_");
+  }
+
+  function loadSessionUser() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveSessionUser(user) {
+    if (user) {
+      sessionStorage.setItem(SESSION_USER_KEY, JSON.stringify(user));
+    } else {
+      sessionStorage.removeItem(SESSION_USER_KEY);
+    }
+  }
 
   /** Escape user-provided text before rendering into HTML. */
   function escapeHtml(str) {
@@ -119,6 +166,7 @@
         ...u,
         status: u.status || "approved"
       }));
+      parsed.currentUser = loadSessionUser();
       return parsed;
     } catch {
       return createInitialState();
@@ -131,15 +179,61 @@
   let authPortal = "user"; // "user" | "admin"
 
   function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    saveSessionUser(state.currentUser);
+    const sharedState = { ...state, currentUser: null };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sharedState));
+  }
+
+  function saveSlot(slot) {
+    if (!db || !slot) return;
+    db.ref("slots/" + slot.id).set({
+      id: slot.id,
+      type: slot.type,
+      side: slot.side || null,
+      status: slot.status,
+      holder: slot.holder || null,
+      holderEmail: slot.holderEmail || null,
+      holderRole: slot.holderRole || null,
+      vehicle: slot.vehicle || null,
+      expiresAt: slot.expiresAt || null,
+      graceMinutes: slot.graceMinutes || 10,
+      waitlist: Array.isArray(slot.waitlist) ? slot.waitlist : []
+    }).catch((err) => console.warn("Firebase saveSlot error:", err));
+  }
+
+  function saveUser(user) {
+    if (!db || !user || !user.email) return;
+    db.ref("users/" + userDbKey(user.email)).set(user).catch((err) =>
+      console.warn("Firebase saveUser error:", err)
+    );
+  }
+
+  function deleteUser(email) {
+    if (!db || !email) return;
+    db.ref("users/" + userDbKey(email)).remove().catch((err) =>
+      console.warn("Firebase deleteUser error:", err)
+    );
+  }
+
+  function clearCloudLogs() {
+    if (!db) return;
+    db.ref("logs").remove().catch((err) =>
+      console.warn("Firebase clearLogs error:", err)
+    );
   }
 
   function addLog(text) {
-    state.logs.unshift({
+    const entry = {
       time: new Date().toLocaleTimeString(),
       text
-    });
+    };
+    state.logs.unshift(entry);
     if (state.logs.length > 60) state.logs.pop();
+    if (db) {
+      db.ref("logs").push({ ...entry, ts: Date.now() }).catch((err) =>
+        console.warn("Firebase addLog error:", err)
+      );
+    }
   }
 
   function isAdmin() {
@@ -358,18 +452,37 @@
 
     renderBusAlert();
 
+    // Update panel title based on role
+    const resPanelTitle = document.getElementById("reservationsPanelTitle");
+    if (resPanelTitle) {
+      resPanelTitle.textContent = isAdmin()
+        ? "All Active Bookings (Admin View)"
+        : "My Reservations & Waitlist";
+    }
+
+    // Admin sees ALL active bookings (reserved + occupied); others see only their own
+    const activeSlots = isAdmin()
+      ? state.slots.filter((s) => s.status === "reserved" || s.status === "occupied")
+      : state.slots.filter(
+          (s) =>
+            (s.status === "reserved" || s.status === "occupied") &&
+            s.holderEmail === state.currentUser.email
+        );
     const reservedSlots = state.slots.filter((s) => s.status === "reserved");
-    activeResCount.textContent = reservedSlots.length;
+    activeResCount.textContent = isAdmin() ? activeSlots.length : reservedSlots.filter(s => s.holderEmail === state.currentUser.email).length;
     reservationsList.innerHTML = "";
 
-    if (reservedSlots.length === 0) {
+    if (activeSlots.length === 0) {
       reservationsList.innerHTML =
-        '<p class="empty-state">No active reservations. Click any available slot above to reserve it.</p>';
+        isAdmin()
+          ? '<p class="empty-state">No active bookings in the system.</p>'
+          : '<p class="empty-state">You have no active reservations. Click any available slot above to reserve it.</p>';
     } else {
-      reservedSlots.forEach((slot) => {
-        const remaining = slot.expiresAt - Date.now();
+      activeSlots.forEach((slot) => {
+        const isReserved = slot.status === "reserved";
+        const remaining = isReserved ? slot.expiresAt - Date.now() : null;
         const nextInfo =
-          slot.waitlist.length > 0
+          slot.waitlist && slot.waitlist.length > 0
             ? ` • Next in queue: ${slot.waitlist[0].holder}`
             : "";
         const allowed = canManageSlot(slot);
@@ -377,17 +490,23 @@
         item.className = "res-item";
         item.innerHTML = `
           <div class="res-info">
-            <strong>${escapeHtml(slot.id)} — ${escapeHtml(slot.holder)} (${escapeHtml(slot.holderRole || "User")})</strong>
+            <strong>${escapeHtml(slot.id)} — ${escapeHtml(slot.holder || "N/A")} (${escapeHtml(slot.holderRole || "User")})</strong>
             <div class="res-sub">
-              Vehicle: ${escapeHtml(slot.vehicle || "N/A")} • Waitlist: ${slot.waitlist.length}${escapeHtml(nextInfo)}
+              Vehicle: ${escapeHtml(slot.vehicle || "N/A")} •
+              Status: <span style="font-weight:600;color:${isReserved ? "var(--warning, #d97706)" : "var(--success, #16a34a)"}">
+                ${isReserved ? "Reserved" : "Occupied"}
+              </span>
+              ${isReserved ? ` • Waitlist: ${slot.waitlist.length}${escapeHtml(nextInfo)}` : ""}
             </div>
           </div>
           <div class="res-actions">
-            <span class="timer-pill" data-timer-pill="${escapeHtml(slot.id)}">${formatTime(remaining)}</span>
+            ${isReserved ? `<span class="timer-pill" data-timer-pill="${escapeHtml(slot.id)}">${formatTime(remaining)}</span>` : `<span class="timer-pill" style="background:var(--success,#16a34a);color:#fff;">Occupied</span>`}
             ${
-              allowed
+              allowed && isReserved
                 ? `<button type="button" class="btn btn-small btn-success" data-action="confirm" data-id="${escapeHtml(slot.id)}">Confirm Arrival</button>
                    <button type="button" class="btn btn-small btn-outline" data-action="cancel" data-id="${escapeHtml(slot.id)}">Cancel</button>`
+                : allowed && !isReserved
+                ? `<button type="button" class="btn btn-small btn-danger" data-action="release" data-id="${escapeHtml(slot.id)}">Release Slot</button>`
                 : ""
             }
           </div>
@@ -480,6 +599,7 @@
     slot.expiresAt = null;
     slot.waitlist = [];
     addLog(`Booking confirmed: ${slot.holder} (${slot.holderRole}) arrived at slot ${slot.id}.`);
+    saveSlot(slot);
     saveState();
     render();
   }
@@ -511,6 +631,7 @@
       slot.waitlist = [];
       addLog(`${reason}: Slot ${slot.id} is now Available.`);
     }
+    saveSlot(slot);
     saveState();
     render();
   }
@@ -577,6 +698,7 @@
           slot.expiresAt = null;
           slot.waitlist = [];
           addLog(`Admin assigned ${holder} (${vehicle}) to slot ${slot.id} (Occupied).`);
+          saveSlot(slot);
           saveState();
           slotModal.close();
           render();
@@ -644,6 +766,7 @@
         addLog(
           `${user.name} (${user.role}) joined the priority waitlist for slot ${slot.id}.`
         );
+        saveSlot(slot);
         saveState();
         slotModal.close();
         render();
@@ -787,6 +910,7 @@
         ? `Admin access request submitted by ${name} (${email}) — awaiting Main Admin approval.`
         : `New ${role} account registered: ${name} (${email}).`
     );
+    saveUser(newUser);
     saveState();
     signupForm.reset();
 
@@ -814,12 +938,15 @@
     if (adminAction === "approve") {
       target.status = "approved";
       addLog(`Main Admin approved Admin access for ${target.name} (${target.email}).`);
+      saveUser(target);
     } else if (adminAction === "reject") {
       target.status = "rejected";
       addLog(`Main Admin declined Admin access request from ${target.name} (${target.email}).`);
+      saveUser(target);
     } else if (adminAction === "revoke") {
       state.users = state.users.filter((u) => u.email !== target.email);
       addLog(`Main Admin revoked Admin access for ${target.name} (${target.email}).`);
+      deleteUser(target.email);
     }
     saveState();
     render();
@@ -858,7 +985,7 @@
     slot.status = "reserved";
     slot.holder = holder;
     slot.holderEmail = state.currentUser.email;
-    slot.holderRole = isAdmin() ? "Admin Assigned" : state.currentUser.role;
+    slot.holderRole = state.currentUser.role;
     slot.vehicle = vehicle;
     slot.graceMinutes = graceMinutes;
     slot.expiresAt = Date.now() + graceMinutes * 60 * 1000;
@@ -867,6 +994,7 @@
     addLog(
       `Booked slot ${slot.id} for ${holder} (${slot.holderRole}, ${vehicle}) with a ${graceMinutes}-minute countdown.`
     );
+    saveSlot(slot);
     saveState();
     slotModal.close();
     render();
@@ -881,6 +1009,12 @@
       const slot = state.slots.find((s) => s.id === id);
       if (slot && canManageSlot(slot)) {
         releaseOrPromote(id, `Reservation cancelled by ${state.currentUser.name}`);
+      }
+    }
+    if (action === "release") {
+      const slot = state.slots.find((s) => s.id === id);
+      if (slot && canManageSlot(slot)) {
+        releaseOrPromote(id, `Vehicle departed (released by ${state.currentUser.name})`);
       }
     }
   });
@@ -902,6 +1036,7 @@
   clearLogBtn.addEventListener("click", () => {
     if (!isAdmin()) return;
     state.logs = [];
+    clearCloudLogs();
     saveState();
     render();
   });
@@ -933,5 +1068,73 @@
     }
   }, 1000);
 
+  function initFirebaseSync() {
+    if (!db) return;
+
+    const baseSlots = createInitialState().slots;
+    db.ref("slots").on("value", (snap) => {
+      if (!snap.exists()) {
+        state.slots.forEach((s) => saveSlot(s));
+        return;
+      }
+      const remoteMap = snap.val() || {};
+      state.slots = baseSlots.map((tmpl) => {
+        const r = remoteMap[tmpl.id];
+        if (!r) return tmpl;
+        return {
+          ...tmpl,
+          ...r,
+          waitlist: Array.isArray(r.waitlist) ? r.waitlist : []
+        };
+      });
+      saveState();
+      render();
+    });
+
+    const defaultAdmins = createInitialState().users;
+    db.ref("users").on("value", (snap) => {
+      if (!snap.exists()) {
+        state.users.forEach((u) => saveUser(u));
+        return;
+      }
+      const remoteUsers = Object.values(snap.val() || {}).map((u) => ({
+        ...u,
+        status: u.status || "approved"
+      }));
+      defaultAdmins.forEach((adm) => {
+        if (!remoteUsers.some((u) => u.email.toLowerCase() === adm.email.toLowerCase())) {
+          remoteUsers.push(adm);
+          saveUser(adm);
+        }
+      });
+      state.users = remoteUsers;
+      saveState();
+      render();
+    });
+
+    db.ref("logs")
+      .limitToLast(60)
+      .on("value", (snap) => {
+        const val = snap.val();
+        if (!val) {
+          state.logs = [];
+        } else {
+          state.logs = Object.values(val)
+            .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+            .map((entry) => ({ time: entry.time, text: entry.text }));
+        }
+        saveState();
+        render();
+      });
+  }
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORAGE_KEY) {
+      state = loadState();
+      render();
+    }
+  });
+
+  initFirebaseSync();
   render();
 })();
