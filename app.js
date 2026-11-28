@@ -371,6 +371,7 @@
     const filteredOut =
       state.statusFilter !== "all" && slot.status !== state.statusFilter;
     btn.className = `slot-btn slot-${slot.status}${filteredOut ? " filtered-out" : ""}`;
+    btn.disabled = filteredOut;
     btn.dataset.slotId = slot.id;
 
     let statusText = "Available";
@@ -393,7 +394,10 @@
       <span class="slot-status" data-timer-slot="${escapeHtml(slot.id)}">${escapeHtml(statusText)}</span>
       <span class="slot-meta">${escapeHtml(metaText)}</span>
     `;
-    btn.addEventListener("click", () => openSlotModal(slot.id));
+    btn.addEventListener("click", () => {
+      if (filteredOut) return;
+      openSlotModal(slot.id);
+    });
     return btn;
   }
 

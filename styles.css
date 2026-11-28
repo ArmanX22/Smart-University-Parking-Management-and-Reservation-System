@@ -698,6 +698,8 @@ body {
 
 .slot-btn.filtered-out {
   opacity: 0.28;
+  cursor: not-allowed;
+  pointer-events: none;
 }
 
 .modal-error {
