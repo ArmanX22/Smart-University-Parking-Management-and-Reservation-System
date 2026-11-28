@@ -13,12 +13,16 @@
   };
 
   let db = null;
+  let auth = null;
   try {
     if (typeof firebase !== "undefined") {
       if (!firebase.apps.length) {
         firebase.initializeApp(FIREBASE_CONFIG);
       }
       db = firebase.database();
+      if (typeof firebase.auth === "function") {
+        auth = firebase.auth();
+      }
     }
   } catch (err) {
     console.warn("Firebase init fallback to localStorage:", err);
@@ -889,16 +893,36 @@
     });
   });
 
-  loginForm.addEventListener("submit", (e) => {
+  loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const email = document.getElementById("loginEmail").value.trim().toLowerCase();
     const password = document.getElementById("loginPassword").value;
 
-    const user = state.users.find(
-      (u) => u.email.toLowerCase() === email && u.password === password
-    );
+    const user = state.users.find((u) => u.email.toLowerCase() === email);
     if (!user) {
-      setAuthMessage("Invalid email/ID or password.");
+      setAuthMessage("Invalid university edu mail or password.");
+      return;
+    }
+
+    let authenticated = false;
+    if (auth) {
+      try {
+        await auth.signInWithEmailAndPassword(email, password);
+        authenticated = true;
+      } catch (err) {
+        if (user.password && user.password === password) {
+          authenticated = true;
+          if (password.length >= 6) {
+            auth.createUserWithEmailAndPassword(email, password).catch(() => {});
+          }
+        }
+      }
+    } else if (user.password && user.password === password) {
+      authenticated = true;
+    }
+
+    if (!authenticated) {
+      setAuthMessage("Invalid university edu mail or password.");
       return;
     }
     if (authPortal === "admin" && user.role !== "Admin") {
@@ -940,7 +964,7 @@
     render();
   });
 
-  signupForm.addEventListener("submit", (e) => {
+  signupForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = document.getElementById("signupName").value.trim();
     const role = authPortal === "admin" ? "Admin" : document.getElementById("signupRole").value;
@@ -948,12 +972,9 @@
     const vehicle = document.getElementById("signupVehicle").value.trim();
     const note = document.getElementById("signupNote").value.trim();
     const password = document.getElementById("signupPassword").value;
-    const recoveryPin = (document.getElementById("signupRecoveryPin")?.value || "").trim();
 
-    if (!name || !email || password.length < 4 || recoveryPin.length < 4) {
-      setAuthMessage(
-        "Please fill all required fields (password and Recovery PIN min 4 chars)."
-      );
+    if (!name || !email || password.length < 6) {
+      setAuthMessage("Please fill all required fields (password minimum 6 characters).");
       return;
     }
 
@@ -966,8 +987,26 @@
 
     const exists = state.users.some((u) => u.email.toLowerCase() === email);
     if (exists) {
-      setAuthMessage("An account with this Email/ID already exists. Please log in.");
+      setAuthMessage("An account with this email already exists. Please log in.");
       return;
+    }
+
+    if (auth) {
+      try {
+        await auth.createUserWithEmailAndPassword(email, password);
+        await auth.signOut();
+      } catch (err) {
+        if (err && err.code === "auth/email-already-in-use") {
+          setAuthMessage("This email is already registered. Please log in or use Forgot Password.");
+          return;
+        }
+        if (err && err.code === "auth/weak-password") {
+          setAuthMessage("Password must be at least 6 characters.");
+          return;
+        }
+        setAuthMessage(err?.message || "Could not create account. Please try again.");
+        return;
+      }
     }
 
     const isAdminRequest = authPortal === "admin";
@@ -975,7 +1014,6 @@
       name,
       email,
       password,
-      recoveryPin,
       role,
       status: isAdminRequest ? "pending" : "approved",
       note: isAdminRequest ? note || "Admin Access Requested" : "",
@@ -1097,12 +1135,6 @@
         <label for="profileVehicle">Default Vehicle Number</label>
         <input id="profileVehicle" type="text" value="${escapeHtml(u.vehicle || "")}" placeholder="e.g. DHA-LA-4521" />
       </div>
-      <div class="form-group">
-        <label for="profileRecoveryPin">Recovery PIN / Secret Code</label>
-        <input id="profileRecoveryPin" type="text" minlength="4" value="${escapeHtml(
-          (state.users.find((x) => x.email.toLowerCase() === u.email.toLowerCase()) || {}).recoveryPin || ""
-        )}" placeholder="4+ digit/char PIN for password reset" />
-      </div>
       <div class="modal-footer">
         <button type="submit" class="btn btn-primary">Save Profile</button>
       </div>
@@ -1128,14 +1160,14 @@
       <div class="form-group">
         <label for="newPwInput">New Password</label>
         <div class="password-field">
-          <input id="newPwInput" type="password" required minlength="4" placeholder="Minimum 4 characters" />
+          <input id="newPwInput" type="password" required minlength="6" placeholder="Minimum 6 characters" />
           <button type="button" class="toggle-pw-btn" data-target="newPwInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
         </div>
       </div>
       <div class="form-group">
         <label for="confirmPwInput">Confirm New Password</label>
         <div class="password-field">
-          <input id="confirmPwInput" type="password" required minlength="4" placeholder="Re-enter new password" />
+          <input id="confirmPwInput" type="password" required minlength="6" placeholder="Re-enter new password" />
           <button type="button" class="toggle-pw-btn" data-target="confirmPwInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
         </div>
       </div>
@@ -1190,77 +1222,21 @@
     modalMode = "forgot";
     selectedSlotId = null;
     const prefillEmail = (document.getElementById("loginEmail")?.value || "").trim();
-    modalTitle.textContent = "Reset Password (Verified)";
+    modalTitle.textContent = "Forgot Password";
     modalBody.innerHTML = `
       <div id="modalError" class="modal-error" style="display:none;"></div>
       <div id="modalSuccess" class="modal-success" style="display:none;"></div>
+      <p style="font-size:0.88rem;color:var(--muted);margin-bottom:0.85rem;">
+        Enter your registered <strong>@baust.edu.bd</strong> email. We will send an official password reset link directly to your inbox.
+      </p>
       <div class="form-group">
         <label for="forgotEmailInput">University edu mail <span style="color:#dc2626;">*</span></label>
-        <input id="forgotEmailInput" type="text" required value="${escapeHtml(prefillEmail)}" placeholder="e.g. id@baust.edu.bd" />
+        <input id="forgotEmailInput" type="email" required value="${escapeHtml(prefillEmail)}" placeholder="e.g. id@baust.edu.bd" />
       </div>
-      <div class="form-group">
-        <label for="forgotPinInput">Your Recovery PIN / Secret Code <span style="color:#dc2626;">*</span></label>
-        <div class="password-field">
-          <input id="forgotPinInput" type="password" required minlength="4" placeholder="Enter the secret PIN you set at Sign Up" />
-          <button type="button" class="toggle-pw-btn" data-target="forgotPinInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
-        </div>
-      </div>
-      <div class="form-group">
-        <label for="forgotNewPwInput">New Password</label>
-        <div class="password-field">
-          <input id="forgotNewPwInput" type="password" required minlength="4" placeholder="Minimum 4 characters" />
-          <button type="button" class="toggle-pw-btn" data-target="forgotNewPwInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
-        </div>
-      </div>
-      <div class="form-group">
-        <label for="forgotConfirmPwInput">Confirm New Password</label>
-        <div class="password-field">
-          <input id="forgotConfirmPwInput" type="password" required minlength="4" placeholder="Re-enter new password" />
-          <button type="button" class="toggle-pw-btn" data-target="forgotConfirmPwInput" aria-label="Show password" title="Show password">${eyeOpenSvg}</button>
-        </div>
-      </div>
-      <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
-        <button type="button" id="requestAdminResetBtn" class="btn btn-outline" style="font-size:0.8rem;">Forgot PIN? Request Admin</button>
-        <button type="submit" class="btn btn-primary">Reset Password</button>
+      <div class="modal-footer">
+        <button type="submit" class="btn btn-primary">Send Reset Link to Email</button>
       </div>
     `;
-    modalBody.querySelectorAll(".toggle-pw-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const input = document.getElementById(btn.dataset.target);
-        if (!input) return;
-        const showing = input.type === "text";
-        input.type = showing ? "password" : "text";
-        btn.innerHTML = showing ? eyeOpenSvg : eyeClosedSvg;
-        btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
-        btn.title = showing ? "Show password" : "Hide password";
-      });
-    });
-    const reqAdminBtn = document.getElementById("requestAdminResetBtn");
-    if (reqAdminBtn) {
-      reqAdminBtn.addEventListener("click", () => {
-        const email = (document.getElementById("forgotEmailInput")?.value || "").trim().toLowerCase();
-        if (!email) {
-          showModalError("Enter your University edu mail first to request an Admin reset.");
-          return;
-        }
-        const userRec = state.users.find((u) => u.email.toLowerCase() === email);
-        if (!userRec) {
-          showModalError("No account found with this email.");
-          return;
-        }
-        userRec.resetRequested = true;
-        saveUser(userRec);
-        addLog(`Password reset requested by ${userRec.name} (${userRec.email}) — awaiting Admin verification.`);
-        saveState();
-        const errBox = document.getElementById("modalError");
-        if (errBox) errBox.style.display = "none";
-        const okBox = document.getElementById("modalSuccess");
-        if (okBox) {
-          okBox.textContent = "Admin reset request sent! Contact the Parking Admin to verify your ID and get a temporary password.";
-          okBox.style.display = "block";
-        }
-      });
-    }
     slotModal.showModal();
   }
 
@@ -1270,52 +1246,39 @@
   }
 
   // Reservation / Account Modal Form Submit
-  document.getElementById("slotForm").addEventListener("submit", (e) => {
+  document.getElementById("slotForm").addEventListener("submit", async (e) => {
     e.preventDefault();
 
     if (modalMode === "forgot") {
       const email = document.getElementById("forgotEmailInput").value.trim().toLowerCase();
-      const recoveryPin = (document.getElementById("forgotPinInput")?.value || "").trim();
-      const newPw = document.getElementById("forgotNewPwInput").value;
-      const confirmPw = document.getElementById("forgotConfirmPwInput").value;
       if (!email) {
         showModalError("Please enter your University edu mail.");
         return;
       }
-      const userRec = state.users.find((u) => u.email.toLowerCase() === email);
-      if (!userRec) {
-        showModalError("No account found with this email.");
+      if (!auth) {
+        showModalError("Email reset service is unavailable offline. Please try again online.");
         return;
       }
-      if (userRec.role === "Admin" && userRec.status !== "approved") {
-        showModalError("Admin access must be approved by Main Admin before resetting password.");
-        return;
+      try {
+        await auth.sendPasswordResetEmail(email);
+        addLog(`Password reset email sent to ${email}.`);
+        saveState();
+        slotModal.close();
+        document.getElementById("loginEmail").value = email;
+        document.getElementById("loginPassword").value = "";
+        setAuthMessage(
+          "",
+          `Password reset link sent to ${email}! Please check your inbox (and spam folder).`
+        );
+      } catch (err) {
+        if (err && err.code === "auth/user-not-found") {
+          showModalError("No account found with this email.");
+        } else if (err && err.code === "auth/invalid-email") {
+          showModalError("Please enter a valid University edu mail.");
+        } else {
+          showModalError(err?.message || "Failed to send password reset email.");
+        }
       }
-      if (!userRec.recoveryPin) {
-        showModalError("No Recovery PIN is set on this account. Click 'Forgot PIN? Request Admin' to verify with Admin.");
-        return;
-      }
-      if (userRec.recoveryPin !== recoveryPin) {
-        showModalError("Incorrect Recovery PIN. Only the account owner can reset this password.");
-        return;
-      }
-      if (newPw.length < 4) {
-        showModalError("New password must be at least 4 characters.");
-        return;
-      }
-      if (newPw !== confirmPw) {
-        showModalError("New password and confirm password do not match.");
-        return;
-      }
-      userRec.password = newPw;
-      userRec.resetRequested = false;
-      saveUser(userRec);
-      addLog(`Password reset completed (PIN verified) for ${userRec.name} (${userRec.email}).`);
-      saveState();
-      slotModal.close();
-      document.getElementById("loginEmail").value = userRec.email;
-      document.getElementById("loginPassword").value = "";
-      setAuthMessage("", "Password reset successfully! Please log in with your new password.");
       return;
     }
 
@@ -1324,13 +1287,8 @@
     if (modalMode === "profile") {
       const newName = document.getElementById("profileName").value.trim();
       const newVehicle = document.getElementById("profileVehicle").value.trim();
-      const newPin = (document.getElementById("profileRecoveryPin")?.value || "").trim();
       if (!newName) {
         showModalError("Full Name cannot be empty.");
-        return;
-      }
-      if (newPin && newPin.length < 4) {
-        showModalError("Recovery PIN must be at least 4 characters.");
         return;
       }
       state.currentUser.name = newName;
@@ -1341,7 +1299,6 @@
       if (userRec) {
         userRec.name = newName;
         userRec.vehicle = newVehicle;
-        if (newPin) userRec.recoveryPin = newPin;
         saveUser(userRec);
       }
       addLog(`${newName} updated profile details.`);
@@ -1358,20 +1315,36 @@
       const userRec = state.users.find(
         (u) => u.email.toLowerCase() === state.currentUser.email.toLowerCase()
       );
-      if (!userRec || userRec.password !== currentPw) {
-        showModalError("Current password is incorrect.");
-        return;
-      }
-      if (newPw.length < 4) {
-        showModalError("New password must be at least 4 characters.");
+      if (newPw.length < 6) {
+        showModalError("New password must be at least 6 characters.");
         return;
       }
       if (newPw !== confirmPw) {
         showModalError("New password and confirm password do not match.");
         return;
       }
-      userRec.password = newPw;
-      saveUser(userRec);
+      if (auth) {
+        try {
+          const cred = await auth.signInWithEmailAndPassword(state.currentUser.email, currentPw);
+          if (cred && cred.user) {
+            await cred.user.updatePassword(newPw);
+          }
+        } catch (err) {
+          if (userRec && userRec.password === currentPw) {
+            userRec.password = newPw;
+          } else {
+            showModalError("Current password is incorrect.");
+            return;
+          }
+        }
+      } else if (!userRec || userRec.password !== currentPw) {
+        showModalError("Current password is incorrect.");
+        return;
+      }
+      if (userRec) {
+        userRec.password = newPw;
+        saveUser(userRec);
+      }
       addLog(`${state.currentUser.name} changed account password.`);
       saveState();
       slotModal.close();
