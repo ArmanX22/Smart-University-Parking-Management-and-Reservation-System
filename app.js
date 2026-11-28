@@ -705,6 +705,7 @@
   function openSlotModal(slotId) {
     const slot = state.slots.find((s) => s.id === slotId);
     if (!slot || !state.currentUser) return;
+    slotModal.classList.remove("modal-profile");
     modalMode = "slot";
     selectedSlotId = slotId;
 
@@ -1110,40 +1111,207 @@
     accountMenuBtn.setAttribute("aria-expanded", "false");
   }
 
+  function getDeptShortCode(dept) {
+    const match = String(dept || "").match(/\(([A-Z]+)\)/);
+    if (match) return match[1];
+    if (String(dept || "").toLowerCase().includes("admin")) return "ADMIN";
+    return "";
+  }
+
+  function getUserInitials(name) {
+    const parts = String(name || "U").trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function resizeImageToDataUrl(file, maxDim = 160) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.78));
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  let pendingProfileAvatar = null;
+
   function openProfileModal() {
     if (!state.currentUser) return;
     modalMode = "profile";
     selectedSlotId = null;
-    const u = state.currentUser;
-    modalTitle.textContent = "My Profile";
+    slotModal.classList.add("modal-profile");
+
+    const userRec =
+      state.users.find((x) => x.email.toLowerCase() === state.currentUser.email.toLowerCase()) ||
+      state.currentUser;
+    const u = { ...state.currentUser, ...userRec };
+    pendingProfileAvatar = u.avatar || "";
+
+    const deptList = [
+      "Department of Computer Science and Engineering (CSE)",
+      "Department of Electrical and Electronic Engineering (EEE)",
+      "Department of Mechanical Engineering (ME)",
+      "Department of Civil Engineering (CE)",
+      "Department of Industrial and Production Engineering (IPE)",
+      "Department of Business Administration (DBA)",
+      "Department of English",
+      "Department of Arts and Sciences",
+      "Administration / Security Office",
+      "Other"
+    ];
+    const currentDept = u.department || "";
+    const deptShort = getDeptShortCode(currentDept);
+    const headerChip = deptShort ? `${deptShort} • ${u.role.toUpperCase()}` : u.role.toUpperCase();
+
+    modalTitle.innerHTML = `
+      <div class="profile-header-title">
+        <span class="profile-header-badge-icon">👤</span>
+        <div>
+          <div style="font-size:1.05rem;font-weight:700;">
+            Profile &amp; Account Settings
+            <span class="profile-role-chip">${escapeHtml(headerChip)}</span>
+          </div>
+          <div class="profile-header-sub">${escapeHtml(u.email)}</div>
+        </div>
+      </div>
+    `;
+
+    const avatarInner = pendingProfileAvatar
+      ? `<img src="${escapeHtml(pendingProfileAvatar)}" alt="Profile avatar" />`
+      : `<span class="profile-avatar-initials">${escapeHtml(getUserInitials(u.name))}</span>
+         <span class="profile-avatar-role">${escapeHtml(u.role)}</span>`;
+
     modalBody.innerHTML = `
       <div id="modalError" class="modal-error" style="display:none;"></div>
       <div id="modalSuccess" class="modal-success" style="display:none;"></div>
-      <div class="form-group">
-        <label for="profileName">Full Name</label>
-        <input id="profileName" type="text" required value="${escapeHtml(u.name)}" />
+
+      <div class="profile-photo-card">
+        <div class="profile-avatar-wrap">
+          <div class="profile-avatar-circle" id="profileAvatarPreview">${avatarInner}</div>
+          <button type="button" id="profileCamBtn" class="profile-cam-btn" title="Change photo" aria-label="Change photo">📷</button>
+          <input type="file" id="profilePhotoInput" accept="image/jpeg,image/png,image/webp" hidden />
+        </div>
+        <div class="profile-photo-info">
+          <h4>Profile Photo</h4>
+          <p>Upload your official BAUST photo (JPG, PNG, or WebP). Automatically resized for fast cloud sync.</p>
+          <div class="profile-photo-actions">
+            <button type="button" id="profileSelectPhotoBtn" class="btn btn-small btn-outline">Select Photo</button>
+            <button type="button" id="profileRemovePhotoBtn" class="btn btn-small btn-outline" style="${pendingProfileAvatar ? "" : "display:none;"}color:#dc2626;border-color:#fecaca;">Remove</button>
+          </div>
+        </div>
       </div>
-      <div class="form-group">
-        <label for="profileEmail">University Email / ID</label>
-        <input id="profileEmail" type="text" value="${escapeHtml(u.email)}" readonly />
+
+      <div class="profile-summary-grid">
+        <div class="profile-info-card">
+          <div class="profile-info-label">Assigned Role</div>
+          <div class="profile-info-value">
+            <span class="role-badge${u.role === "Admin" ? " role-admin" : ""}">${escapeHtml(u.role)}</span>
+          </div>
+          <div class="profile-info-sub">${escapeHtml(u.email)}</div>
+        </div>
+        <div class="profile-info-card">
+          <div class="profile-info-label">Department &amp; ID</div>
+          <div class="profile-info-value">${escapeHtml(currentDept || "Department not set")}</div>
+          <div class="profile-info-sub">${escapeHtml(u.uniId ? `ID: ${u.uniId}` : "ID not set")}</div>
+        </div>
       </div>
+
       <div class="form-group">
-        <label for="profileRole">Role</label>
-        <input id="profileRole" type="text" value="${escapeHtml(u.role)}" readonly />
+        <label for="profileName">Full Name <span style="color:#dc2626;">*</span></label>
+        <input id="profileName" type="text" required value="${escapeHtml(u.name)}" placeholder="Enter your full name" />
       </div>
+
+      <div class="profile-form-grid">
+        <div class="form-group">
+          <label for="profileUniId">${u.role === "Student" ? "Student ID" : "Employee / University ID"}</label>
+          <input id="profileUniId" type="text" value="${escapeHtml(u.uniId || "")}" placeholder="e.g. BAUST-220201076" />
+        </div>
+        <div class="form-group">
+          <label for="profilePhone">Contact Number</label>
+          <input id="profilePhone" type="tel" value="${escapeHtml(u.phone || "")}" placeholder="e.g. +880 17XX-XXXXXX" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="profileDept">Department</label>
+        <select id="profileDept">
+          <option value="">-- Select Department --</option>
+          ${deptList
+            .map(
+              (d) =>
+                `<option value="${escapeHtml(d)}"${currentDept === d ? " selected" : ""}>${escapeHtml(d)}</option>`
+            )
+            .join("")}
+        </select>
+      </div>
+
       <div class="form-group">
         <label for="profileVehicle">Default Vehicle Number</label>
         <input id="profileVehicle" type="text" value="${escapeHtml(u.vehicle || "")}" placeholder="e.g. DHA-LA-4521" />
       </div>
+
       <div class="modal-footer">
-        <button type="submit" class="btn btn-primary">Save Profile</button>
+        <button type="button" id="cancelProfileBtn" class="btn btn-outline">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
       </div>
     `;
+
+    const photoInput = document.getElementById("profilePhotoInput");
+    const previewEl = document.getElementById("profileAvatarPreview");
+    const removeBtn = document.getElementById("profileRemovePhotoBtn");
+
+    document.getElementById("profileSelectPhotoBtn").addEventListener("click", () => photoInput.click());
+    document.getElementById("profileCamBtn").addEventListener("click", () => photoInput.click());
+    document.getElementById("cancelProfileBtn").addEventListener("click", () => slotModal.close());
+
+    removeBtn.addEventListener("click", () => {
+      pendingProfileAvatar = "";
+      previewEl.innerHTML = `
+        <span class="profile-avatar-initials">${escapeHtml(getUserInitials(u.name))}</span>
+        <span class="profile-avatar-role">${escapeHtml(u.role)}</span>
+      `;
+      removeBtn.style.display = "none";
+      photoInput.value = "";
+    });
+
+    photoInput.addEventListener("change", async () => {
+      const file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      if (file.size > 3 * 1024 * 1024) {
+        showModalError("Please select an image smaller than 3 MB.");
+        return;
+      }
+      try {
+        const dataUrl = await resizeImageToDataUrl(file, 160);
+        pendingProfileAvatar = dataUrl;
+        previewEl.innerHTML = `<img src="${escapeHtml(dataUrl)}" alt="Profile avatar" />`;
+        removeBtn.style.display = "inline-flex";
+      } catch {
+        showModalError("Could not process that image. Please try another JPG/PNG/WebP.");
+      }
+    });
+
     slotModal.showModal();
   }
 
   function openChangePasswordModal() {
     if (!state.currentUser) return;
+    slotModal.classList.remove("modal-profile");
     modalMode = "password";
     selectedSlotId = null;
     modalTitle.textContent = "Change Password";
@@ -1228,6 +1396,7 @@
   }
 
   function openForgotPasswordModal() {
+    slotModal.classList.remove("modal-profile");
     modalMode = "forgot";
     selectedSlotId = null;
     const prefillEmail = (document.getElementById("loginEmail")?.value || "").trim();
@@ -1342,22 +1511,33 @@
 
     if (modalMode === "profile") {
       const newName = document.getElementById("profileName").value.trim();
+      const newUniId = (document.getElementById("profileUniId")?.value || "").trim();
+      const newPhone = (document.getElementById("profilePhone")?.value || "").trim();
+      const newDept = (document.getElementById("profileDept")?.value || "").trim();
       const newVehicle = document.getElementById("profileVehicle").value.trim();
       if (!newName) {
         showModalError("Full Name cannot be empty.");
         return;
       }
       state.currentUser.name = newName;
+      state.currentUser.uniId = newUniId;
+      state.currentUser.phone = newPhone;
+      state.currentUser.department = newDept;
       state.currentUser.vehicle = newVehicle;
+      state.currentUser.avatar = pendingProfileAvatar || "";
       const userRec = state.users.find(
         (u) => u.email.toLowerCase() === state.currentUser.email.toLowerCase()
       );
       if (userRec) {
         userRec.name = newName;
+        userRec.uniId = newUniId;
+        userRec.phone = newPhone;
+        userRec.department = newDept;
         userRec.vehicle = newVehicle;
+        userRec.avatar = pendingProfileAvatar || "";
         saveUser(userRec);
       }
-      addLog(`${newName} updated profile details.`);
+      addLog(`${newName} updated profile settings.`);
       saveState();
       slotModal.close();
       render();
