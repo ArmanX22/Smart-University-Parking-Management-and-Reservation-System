@@ -1279,13 +1279,44 @@
         await auth.sendPasswordResetEmail(email);
         addLog(`Password reset email sent to ${email}.`);
         saveState();
-        slotModal.close();
         document.getElementById("loginEmail").value = email;
         document.getElementById("loginPassword").value = "";
-        setAuthMessage(
-          "",
-          `Password reset link sent to ${email}! Please check your inbox (and spam folder).`
-        );
+        modalTitle.textContent = "Check Your University Inbox";
+        modalBody.innerHTML = `
+          <div style="text-align:center;padding:0.5rem 0;">
+            <div style="width:52px;height:52px;margin:0 auto 0.85rem;border-radius:50%;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;">✓</div>
+            <p style="font-size:0.95rem;font-weight:600;color:var(--text);margin-bottom:0.4rem;">
+              Password reset link sent!
+            </p>
+            <p style="font-size:0.86rem;color:var(--muted);margin-bottom:0.9rem;">
+              We sent a reset link to <strong>${escapeHtml(email)}</strong>.<br />
+              Open the email from <strong>BAUST Smart Parking</strong> and click the link to set a new password.
+            </p>
+            <p style="font-size:0.8rem;color:var(--muted);background:#f8fafc;border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.75rem;margin-bottom:1rem;">
+              Didn&apos;t see it? Check your <strong>Spam / Junk</strong> folder or wait 1 minute.
+            </p>
+            <div class="modal-footer" style="justify-content:center;gap:0.6rem;">
+              <button type="button" id="resendResetBtn" class="btn btn-outline">Resend Email</button>
+              <button type="button" id="doneResetBtn" class="btn btn-primary">Back to Log In</button>
+            </div>
+          </div>
+        `;
+        const doneBtn = document.getElementById("doneResetBtn");
+        if (doneBtn) doneBtn.addEventListener("click", () => slotModal.close());
+        const resendBtn = document.getElementById("resendResetBtn");
+        if (resendBtn) {
+          resendBtn.addEventListener("click", async () => {
+            resendBtn.disabled = true;
+            resendBtn.textContent = "Sending...";
+            try {
+              await auth.sendPasswordResetEmail(email);
+              resendBtn.textContent = "Sent Again ✓";
+            } catch {
+              resendBtn.textContent = "Try Again";
+              resendBtn.disabled = false;
+            }
+          });
+        }
       } catch (err) {
         if (err && err.code === "auth/user-not-found") {
           showModalError("No account found with this email. Please Sign Up first.");
