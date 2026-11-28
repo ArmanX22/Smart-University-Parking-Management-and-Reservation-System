@@ -561,14 +561,17 @@
     if (isAdmin()) {
       adminAccessPanel.style.display = "block";
       const adminUsers = state.users.filter((u) => u.role === "Admin");
-      const pendingAdmins = adminUsers.filter((u) => u.status === "pending");
+      const otherAdmins = adminUsers.filter(
+        (u) => u.email.toLowerCase() !== "admin@baust.edu.bd"
+      );
+      const pendingAdmins = otherAdmins.filter((u) => u.status === "pending");
       const resetRequests = state.users.filter((u) => u.resetRequested === true);
       pendingAdminCount.textContent = pendingAdmins.length + resetRequests.length;
       adminRequestsList.innerHTML = "";
 
-      if (adminUsers.length <= 1 && pendingAdmins.length === 0 && resetRequests.length === 0) {
+      if (otherAdmins.length === 0 && resetRequests.length === 0) {
         adminRequestsList.innerHTML =
-          '<p class="empty-state">No pending Admin access or password reset requests.</p>';
+          '<p class="empty-state">No pending Admin access requests.</p>';
       } else {
         resetRequests.forEach((reqUser) => {
           const row = document.createElement("div");
@@ -586,7 +589,7 @@
           `;
           adminRequestsList.appendChild(row);
         });
-        adminUsers.forEach((adm) => {
+        otherAdmins.forEach((adm) => {
           const row = document.createElement("div");
           row.className = "invite-item";
           const statusClass =
@@ -595,7 +598,6 @@
               : adm.status === "pending"
               ? "slot-reserved"
               : "invite-used";
-          const isMainAdmin = adm.email === "admin@baust.edu.bd";
           row.innerHTML = `
             <div>
               <strong>${escapeHtml(adm.name)}</strong> (${escapeHtml(adm.email)})
@@ -607,7 +609,7 @@
                 adm.status === "pending"
                   ? `<button type="button" class="btn btn-small btn-success" data-admin-action="approve" data-email="${escapeHtml(adm.email)}">Approve</button>
                      <button type="button" class="btn btn-small btn-danger" data-admin-action="reject" data-email="${escapeHtml(adm.email)}">Reject</button>`
-                  : !isMainAdmin && adm.email !== state.currentUser.email
+                  : adm.email !== state.currentUser.email
                   ? `<button type="button" class="btn btn-small btn-outline" data-admin-action="revoke" data-email="${escapeHtml(adm.email)}">Revoke</button>`
                   : ""
               }
@@ -1730,10 +1732,20 @@
         state.users.forEach((u) => saveUser(u));
         return;
       }
-      const remoteUsers = Object.values(snap.val() || {}).map((u) => ({
-        ...u,
-        status: u.status || "approved"
-      }));
+      const legacyAdmins = ["admin@baust.edu", "admin@uni.edu"];
+      const remoteUsers = Object.values(snap.val() || {})
+        .filter((u) => {
+          const em = String(u.email || "").toLowerCase();
+          if (legacyAdmins.includes(em)) {
+            deleteUser(em);
+            return false;
+          }
+          return true;
+        })
+        .map((u) => ({
+          ...u,
+          status: u.status || "approved"
+        }));
       defaultAdmins.forEach((adm) => {
         if (!remoteUsers.some((u) => u.email.toLowerCase() === adm.email.toLowerCase())) {
           remoteUsers.push(adm);
