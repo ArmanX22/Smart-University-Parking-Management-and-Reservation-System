@@ -1105,8 +1105,8 @@
   const accountDropdown = document.getElementById("accountDropdown");
 
   function closeAccountMenu() {
-    if (!accountDropdown || !accountMenuBtn) return;
-    accountDropdown.hidden = true;
+    if (!appView || !accountMenuBtn) return;
+    appView.classList.remove("sidebar-open");
     accountMenuBtn.setAttribute("aria-expanded", "false");
   }
 
@@ -1189,11 +1189,16 @@
     slotModal.showModal();
   }
 
+  const closeSidebarBtn = document.getElementById("closeSidebarBtn");
+  if (closeSidebarBtn) {
+    closeSidebarBtn.addEventListener("click", closeAccountMenu);
+  }
+
   if (accountMenuBtn && accountDropdown) {
     accountMenuBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const willOpen = accountDropdown.hidden;
-      accountDropdown.hidden = !willOpen;
+      const willOpen = !appView.classList.contains("sidebar-open");
+      appView.classList.toggle("sidebar-open", willOpen);
       accountMenuBtn.setAttribute("aria-expanded", String(willOpen));
     });
 
@@ -1208,7 +1213,11 @@
     });
 
     document.addEventListener("click", (e) => {
-      if (accountMenuWrap && !accountMenuWrap.contains(e.target)) {
+      if (
+        appView.classList.contains("sidebar-open") &&
+        !accountDropdown.contains(e.target) &&
+        !accountMenuBtn.contains(e.target)
+      ) {
         closeAccountMenu();
       }
     });
