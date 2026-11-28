@@ -254,6 +254,18 @@
     );
   }
 
+  function findActiveUserSlot(email, excludeSlotId = null) {
+    const normalized = String(email || "").trim().toLowerCase();
+    if (!normalized) return null;
+    return state.slots.find(
+      (s) =>
+        s.id !== excludeSlotId &&
+        s.status !== "available" &&
+        s.holderEmail &&
+        s.holderEmail.trim().toLowerCase() === normalized
+    );
+  }
+
   // DOM References
   const authView = document.getElementById("authView");
   const appView = document.getElementById("appView");
@@ -708,6 +720,25 @@
     const adminUser = isAdmin();
 
     if (slot.status === "available") {
+      if (!adminUser) {
+        const existingUserSlot = findActiveUserSlot(user.email, slot.id);
+        if (existingUserSlot) {
+          modalTitle.textContent = `Slot ${slot.id} — Booking Limit Reached`;
+          modalBody.innerHTML = `
+            <div class="modal-error" style="display:block;">
+              You already have an active <strong>${escapeHtml(existingUserSlot.status)}</strong> booking on slot <strong>${escapeHtml(existingUserSlot.id)}</strong> (${escapeHtml(existingUserSlot.vehicle || "N/A")}).<br />
+              Only <strong>1 active slot per user</strong> is allowed at a time. Please cancel or release slot <strong>${escapeHtml(existingUserSlot.id)}</strong> first.
+            </div>
+            <div class="modal-footer">
+              <button type="button" id="closeLimitModalBtn" class="btn btn-primary">OK</button>
+            </div>
+          `;
+          const closeLimitBtn = document.getElementById("closeLimitModalBtn");
+          if (closeLimitBtn) closeLimitBtn.addEventListener("click", () => slotModal.close());
+          slotModal.showModal();
+          return;
+        }
+      }
       modalTitle.textContent = `Reserve Slot ${slot.id} (${slot.type.toUpperCase()})`;
       modalBody.innerHTML = `
         <div id="modalError" class="modal-error" style="display:none;"></div>
@@ -1593,6 +1624,16 @@
     if (!holder || !vehicle) {
       showModalError("Please enter both User Name and Vehicle Number.");
       return;
+    }
+
+    if (!isAdmin()) {
+      const existingUserSlot = findActiveUserSlot(state.currentUser.email, slot.id);
+      if (existingUserSlot) {
+        showModalError(
+          `You already have an active ${existingUserSlot.status} booking on slot ${existingUserSlot.id}. Only 1 active slot per user is allowed.`
+        );
+        return;
+      }
     }
 
     const dup = findActiveVehicleSlot(vehicle, slot.id);
