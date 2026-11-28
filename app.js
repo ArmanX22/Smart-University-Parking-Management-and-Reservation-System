@@ -533,13 +533,13 @@
             : "";
         const allowed = canManageSlot(slot);
         const item = document.createElement("div");
-        item.className = "res-item";
+        item.className = isReserved ? "res-item" : "res-item res-occupied";
         item.innerHTML = `
           <div class="res-info">
             <strong>${escapeHtml(slot.id)} — ${escapeHtml(slot.holder || "N/A")} (${escapeHtml(slot.holderRole || "User")})</strong>
             <div class="res-sub">
               Vehicle: ${escapeHtml(slot.vehicle || "N/A")} •
-              Status: <span style="font-weight:600;color:${isReserved ? "var(--warning, #d97706)" : "var(--success, #16a34a)"}">
+              Status: <span style="font-weight:600;color:${isReserved ? "var(--res-text, #d97706)" : "var(--occ-text, #dc2626)"}">
                 ${isReserved ? "Reserved" : "Occupied"}
               </span>
               ${isReserved ? ` • Waitlist: ${slot.waitlist.length}${escapeHtml(nextInfo)}` : ""}
@@ -836,6 +836,15 @@
         });
       }
       document.getElementById("joinWaitlistBtn").addEventListener("click", () => {
+        if (!adminUser) {
+          const existingUserSlot = findActiveUserSlot(user.email, slot.id);
+          if (existingUserSlot) {
+            showModalError(
+              `You already hold active slot ${existingUserSlot.id}. Release or cancel it before requesting another slot.`
+            );
+            return;
+          }
+        }
         const wVehicle = document.getElementById("waitVehicleInput").value.trim() || "N/A";
         const alreadyInQueue = slot.waitlist.some((w) => w.holderEmail === user.email);
         if (alreadyInQueue || slot.holderEmail === user.email) {
@@ -896,6 +905,8 @@
     btn.addEventListener("click", () => {
       authPortal = btn.dataset.portal;
       authMode = "login";
+      loginForm.reset();
+      signupForm.reset();
       setAuthMessage("", "");
       renderAuthUI();
     });
@@ -983,6 +994,8 @@
       role: user.role,
       vehicle: user.vehicle || ""
     };
+    state.activeZone = "all";
+    state.statusFilter = "all";
     addLog(`${user.name} (${user.role}) logged in.`);
     saveState();
     loginForm.reset();
@@ -1117,7 +1130,10 @@
     if (state.currentUser) {
       addLog(`${state.currentUser.name} logged out.`);
     }
+    closeAccountMenu();
     state.currentUser = null;
+    state.activeZone = "all";
+    state.statusFilter = "all";
     saveState();
     render();
   }

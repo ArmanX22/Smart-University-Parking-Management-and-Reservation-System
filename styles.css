@@ -990,6 +990,10 @@ body {
   gap: 0.75rem;
 }
 
+.res-item.res-occupied {
+  border-left-color: var(--occ-border);
+}
+
 .res-info strong {
   font-size: 0.95rem;
 }
