@@ -178,9 +178,9 @@
       <section class="toolbar">
         <div class="tabs" role="tablist" aria-label="Parking Zones">
           <button type="button" class="tab active" data-zone="all" role="tab" aria-selected="true">All Zones</button>
-          <button type="button" class="tab" data-zone="motorcycle" role="tab" aria-selected="false">Motorcycle (M01–M16)</button>
-          <button type="button" class="tab" data-zone="car" role="tab" aria-selected="false">Car (C01–C12)</button>
-          <button type="button" class="tab" data-zone="bus" role="tab" aria-selected="false">Bus (B01–B06)</button>
+          <button type="button" class="tab" data-zone="motorcycle" role="tab" aria-selected="false">Motorcycle (M01–M25)</button>
+          <button type="button" class="tab" data-zone="car" role="tab" aria-selected="false">Car (C01–C15)</button>
+          <button type="button" class="tab" data-zone="bus" role="tab" aria-selected="false">Bus (B01–B10)</button>
         </div>
         <div class="toolbar-right">
           <select id="statusFilter" class="status-filter" aria-label="Filter by status">
@@ -211,7 +211,7 @@
 
           <div class="moto-layout">
             <div class="moto-side">
-              <h3 class="side-label">Left Side (M01 – M08)</h3>
+              <h3 class="side-label">Left Side (M01 – M13)</h3>
               <div class="slot-grid moto-grid" id="motoLeftGrid"></div>
             </div>
 
@@ -220,7 +220,7 @@
             </div>
 
             <div class="moto-side">
-              <h3 class="side-label">Right Side (M09 – M16)</h3>
+              <h3 class="side-label">Right Side (M14 – M25)</h3>
               <div class="slot-grid moto-grid" id="motoRightGrid"></div>
             </div>
           </div>
@@ -231,7 +231,7 @@
           <div class="zone-header">
             <div>
               <h2>2. Car Parking Area</h2>
-              <p class="zone-desc">Serial-numbered car parking slots (C01–C12) with digital slot allocation.</p>
+              <p class="zone-desc">Serial-numbered car parking slots (C01–C15) with digital slot allocation.</p>
             </div>
             <span class="zone-count" id="carCount"></span>
           </div>

@@ -1,5 +1,5 @@
 (() => {
-  const STORAGE_KEY = "smart_uni_parking_prod_v1";
+  const STORAGE_KEY = "smart_uni_parking_prod_v2";
   const SESSION_USER_KEY = "smart_uni_parking_session_user_v1";
 
   const FIREBASE_CONFIG = {
@@ -74,12 +74,12 @@
   function createInitialState() {
     const slots = [];
 
-    // 1. Motorcycle: M01-M16 (M01-M08 Left, M09-M16 Right)
-    for (let i = 1; i <= 16; i++) {
+    // 1. Motorcycle: M01-M25 (M01-M13 Left, M14-M25 Right)
+    for (let i = 1; i <= 25; i++) {
       slots.push({
         id: `M${String(i).padStart(2, "0")}`,
         type: "motorcycle",
-        side: i <= 8 ? "left" : "right",
+        side: i <= 13 ? "left" : "right",
         status: "available",
         holder: null,
         holderEmail: null,
@@ -91,8 +91,8 @@
       });
     }
 
-    // 2. Car: C01-C12
-    for (let i = 1; i <= 12; i++) {
+    // 2. Car: C01-C15
+    for (let i = 1; i <= 15; i++) {
       slots.push({
         id: `C${String(i).padStart(2, "0")}`,
         type: "car",
@@ -107,8 +107,8 @@
       });
     }
 
-    // 3. Bus: B01-B06
-    for (let i = 1; i <= 6; i++) {
+    // 3. Bus: B01-B10
+    for (let i = 1; i <= 10; i++) {
       slots.push({
         id: `B${String(i).padStart(2, "0")}`,
         type: "bus",
@@ -128,24 +128,6 @@
         {
           name: "Parking Admin",
           email: "admin@baust.edu.bd",
-          password: "admin123",
-          role: "Admin",
-          status: "approved",
-          note: "Main Administrator",
-          vehicle: ""
-        },
-        {
-          name: "Parking Admin",
-          email: "admin@baust.edu",
-          password: "admin123",
-          role: "Admin",
-          status: "approved",
-          note: "Main Administrator",
-          vehicle: ""
-        },
-        {
-          name: "Parking Admin",
-          email: "admin@uni.edu",
           password: "admin123",
           role: "Admin",
           status: "approved",
@@ -606,7 +588,7 @@
               : adm.status === "pending"
               ? "slot-reserved"
               : "invite-used";
-          const isMainAdmin = adm.email === "admin@uni.edu";
+          const isMainAdmin = adm.email === "admin@baust.edu.bd";
           row.innerHTML = `
             <div>
               <strong>${escapeHtml(adm.name)}</strong> (${escapeHtml(adm.email)})
@@ -1702,6 +1684,14 @@
         return;
       }
       const remoteMap = snap.val() || {};
+      if (!remoteMap["M25"] || !remoteMap["C15"] || !remoteMap["B10"]) {
+        const cleanMap = {};
+        baseSlots.forEach((s) => {
+          cleanMap[s.id] = s;
+        });
+        db.ref("slots").set(cleanMap);
+        return;
+      }
       state.slots = baseSlots.map((tmpl) => {
         const r = remoteMap[tmpl.id];
         if (!r) return tmpl;
