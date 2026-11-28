@@ -515,8 +515,7 @@
             (s.status === "reserved" || s.status === "occupied") &&
             s.holderEmail === state.currentUser.email
         );
-    const reservedSlots = state.slots.filter((s) => s.status === "reserved");
-    activeResCount.textContent = isAdmin() ? activeSlots.length : reservedSlots.filter(s => s.holderEmail === state.currentUser.email).length;
+    activeResCount.textContent = activeSlots.length;
     reservationsList.innerHTML = "";
 
     if (activeSlots.length === 0) {
@@ -547,7 +546,7 @@
             </div>
           </div>
           <div class="res-actions">
-            ${isReserved ? `<span class="timer-pill" data-timer-pill="${escapeHtml(slot.id)}">${formatTime(remaining)}</span>` : `<span class="timer-pill" style="background:var(--success,#16a34a);color:#fff;">Occupied</span>`}
+            ${isReserved ? `<span class="timer-pill" data-timer-pill="${escapeHtml(slot.id)}">${formatTime(remaining)}</span>` : ""}
             ${
               allowed && isReserved
                 ? `<button type="button" class="btn btn-small btn-success" data-action="confirm" data-id="${escapeHtml(slot.id)}">Confirm Arrival</button>
