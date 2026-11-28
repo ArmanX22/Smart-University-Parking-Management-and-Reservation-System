@@ -1,18 +1,20 @@
 # Smart University Parking Management and Reservation System
 
-A complete web application built from the requirements in `SE3.pdf`.
+A complete, real-time web application for **Bangladesh Army University of Science and Technology (BAUST), Saidpur**, deployed live at **https://smartunipark.vercel.app/**.
 
 ## Features
-1. **Role-Based Authentication (Log In & Sign Up)**:
-   - **Student / Teacher / Staff Portal**: Users can create accounts, log in, reserve available slots, confirm arrival, cancel their own reservations, and join priority waitlists.
-   - **Admin Control Portal**: Administrators (`admin@uni.edu` / `admin123`, or newly registered admin accounts) have full control to assign, confirm, release any slot, and manage system logs.
-2. **Motorcycle Parking (`M01`–`M16`)**:
-   - Serial-based slots organized into **Left Side (`M01`–`M08`)** and **Right Side (`M09`–`M16`)** separated by a **Central Passage**.
-3. **Car Parking (`C01`–`C12`)**:
-   - Serial-numbered parking slots showing Available, Reserved, and Occupied states.
-4. **Bus Parking (`B01`–`B06`)**:
-   - Organized bus slot management with occupancy tracking and capacity alerts when full.
-5. **Time-Based Reservation, Countdown & Priority Waitlist**:
-   - **10-minute** and **15-minute** grace periods with live countdown timers.
-   - **Confirm Arrival**: Marks a reserved slot as **Occupied**.
-   - **Auto-Cancellation & Reallocation**: Automatically cancels expired reservations and reallocates the slot to the next user in the priority waitlist queue.
+1. **Role-Based Authentication & Firebase Auth**:
+   - **Student / Teacher / Staff Portal**: Log In & Sign Up with Role selector (`Student`, `Teacher`, `Staff`) and strict `@baust.edu.bd` email validation.
+   - **Admin Control Portal**: Request-based Admin onboarding requiring Main Admin (`admin@baust.edu.bd`) approval, plus Approve/Reject/Revoke management.
+   - **Password Reset & Security**: Show/Hide eye toggles and official `@baust.edu.bd` password reset emails via Firebase Authentication.
+2. **50-Slot Parking Layout**:
+   - **Motorcycle (`M01`–`M25`)**: 25 slots organized into **Left Side (`M01`–`M13`)** and **Right Side (`M14`–`M25`)** separated by a **Central Passage**.
+   - **Car (`C01`–`C15`)**: 15 serial-numbered slots.
+   - **Bus (`B01`–`B10`)**: 10 serial-numbered slots with live capacity status alerts.
+3. **Real-Time Sync, Reservations & Waitlist**:
+   - Real-time cross-device and multi-tab sync powered by **Firebase Realtime Database**.
+   - **10-minute** and **15-minute** grace periods with live countdown timers, automatic expiry/cancellation, and priority waitlist reallocation.
+   - **1-Active-Slot-Per-User** rule for regular users and duplicate vehicle prevention.
+   - Clickable summary stat filters (`Total Slots`, `Available`, `Reserved`, `Occupied`) with disabled filtered-out slots.
+4. **Navigation & Profile Management**:
+   - Left push-sidebar drawer (`Account Menu`) with **Profile & Account Settings** (photo upload, ID, department, contact number, default vehicle), **Change Password**, and **Log Out**.
