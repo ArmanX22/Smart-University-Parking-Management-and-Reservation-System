@@ -1255,11 +1255,27 @@
         showModalError("Please enter your University edu mail.");
         return;
       }
+      const userRec = state.users.find((u) => u.email.toLowerCase() === email);
+      if (!userRec) {
+        showModalError("No account found with this email. Please Sign Up first.");
+        return;
+      }
       if (!auth) {
         showModalError("Email reset service is unavailable offline. Please try again online.");
         return;
       }
       try {
+        // Ensure legacy RTDB accounts created before Firebase Auth exist in Firebase Auth before sending reset email
+        if (userRec.password) {
+          const tempSeedPw =
+            userRec.password.length >= 6 ? userRec.password : `${userRec.password}00`;
+          try {
+            await auth.createUserWithEmailAndPassword(email, tempSeedPw);
+            await auth.signOut();
+          } catch (_) {
+            // Already exists in Firebase Auth; proceed to send reset email
+          }
+        }
         await auth.sendPasswordResetEmail(email);
         addLog(`Password reset email sent to ${email}.`);
         saveState();
@@ -1272,7 +1288,7 @@
         );
       } catch (err) {
         if (err && err.code === "auth/user-not-found") {
-          showModalError("No account found with this email.");
+          showModalError("No account found with this email. Please Sign Up first.");
         } else if (err && err.code === "auth/invalid-email") {
           showModalError("Please enter a valid University edu mail.");
         } else {
