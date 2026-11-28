@@ -156,22 +156,22 @@
     <main class="container">
       <!-- Summary Dashboard -->
       <section class="stats-grid" aria-label="Parking Summary">
-        <div class="stat-card">
+        <button type="button" class="stat-card stat-filter-btn active" data-status-filter="all" aria-pressed="true">
           <span class="stat-label">Total Slots</span>
           <strong class="stat-value" id="statTotal">0</strong>
-        </div>
-        <div class="stat-card stat-available">
+        </button>
+        <button type="button" class="stat-card stat-available stat-filter-btn" data-status-filter="available" aria-pressed="false">
           <span class="stat-label">Available</span>
           <strong class="stat-value" id="statAvailable">0</strong>
-        </div>
-        <div class="stat-card stat-reserved">
+        </button>
+        <button type="button" class="stat-card stat-reserved stat-filter-btn" data-status-filter="reserved" aria-pressed="false">
           <span class="stat-label">Reserved</span>
           <strong class="stat-value" id="statReserved">0</strong>
-        </div>
-        <div class="stat-card stat-occupied">
+        </button>
+        <button type="button" class="stat-card stat-occupied stat-filter-btn" data-status-filter="occupied" aria-pressed="false">
           <span class="stat-label">Occupied</span>
           <strong class="stat-value" id="statOccupied">0</strong>
-        </div>
+        </button>
       </section>
 
       <!-- Legend & Zone Filter -->
@@ -183,12 +183,6 @@
           <button type="button" class="tab" data-zone="bus" role="tab" aria-selected="false">Bus (B01–B10)</button>
         </div>
         <div class="toolbar-right">
-          <select id="statusFilter" class="status-filter" aria-label="Filter by status">
-            <option value="all">Status: All</option>
-            <option value="available">Available Only</option>
-            <option value="reserved">Reserved Only</option>
-            <option value="occupied">Occupied Only</option>
-          </select>
           <div class="legend" aria-label="Slot Status Legend">
             <span class="legend-item"><i class="dot dot-available"></i> Available</span>
             <span class="legend-item"><i class="dot dot-reserved"></i> Reserved (Timer)</span>
@@ -243,7 +237,7 @@
           <div class="zone-header">
             <div>
               <h2>3. Bus Parking Area</h2>
-              <p class="zone-desc">Organized bus slot management (B01–B06) with occupancy tracking and capacity alerts.</p>
+              <p class="zone-desc">Organized bus slot management (B01–B10) with occupancy tracking and capacity alerts.</p>
             </div>
             <span class="zone-count" id="busCount"></span>
           </div>

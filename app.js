@@ -439,7 +439,14 @@
     statReserved.textContent = res;
     statOccupied.textContent = occ;
 
-    statusFilterSelect.value = state.statusFilter || "all";
+    if (statusFilterSelect) {
+      statusFilterSelect.value = state.statusFilter || "all";
+    }
+    document.querySelectorAll(".stat-filter-btn").forEach((btn) => {
+      const active = btn.dataset.statusFilter === (state.statusFilter || "all");
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
 
     document.querySelectorAll(".tab").forEach((tab) => {
       const active = tab.dataset.zone === state.activeZone;
@@ -1633,10 +1640,22 @@
     });
   });
 
-  statusFilterSelect.addEventListener("change", () => {
-    state.statusFilter = statusFilterSelect.value;
-    saveState();
-    render();
+  if (statusFilterSelect) {
+    statusFilterSelect.addEventListener("change", () => {
+      state.statusFilter = statusFilterSelect.value;
+      saveState();
+      render();
+    });
+  }
+
+  document.querySelectorAll(".stat-filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetFilter = btn.dataset.statusFilter || "all";
+      state.statusFilter =
+        targetFilter !== "all" && state.statusFilter === targetFilter ? "all" : targetFilter;
+      saveState();
+      render();
+    });
   });
 
   clearLogBtn.addEventListener("click", () => {

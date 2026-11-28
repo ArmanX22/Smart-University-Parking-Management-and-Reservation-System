@@ -597,6 +597,39 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+}
+
+.stat-filter-btn {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.stat-filter-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+}
+
+.stat-filter-btn.active {
+  box-shadow: 0 0 0 2px #0b4d2c;
+  background: #f0fdf4;
+}
+
+.stat-available.active {
+  box-shadow: 0 0 0 2px var(--avail-border);
+  background: var(--avail-bg);
+}
+
+.stat-reserved.active {
+  box-shadow: 0 0 0 2px var(--res-border);
+  background: var(--res-bg);
+}
+
+.stat-occupied.active {
+  box-shadow: 0 0 0 2px var(--occ-border);
+  background: var(--occ-bg);
 }
 
 .stat-label {
