@@ -1,20 +1,93 @@
-# Smart University Parking Management and Reservation System
+# Smart University Parking Management and Reservation System (স্মার্ট ইউনিভার্সিটি পার্কিং ম্যানেজমেন্ট ও রিজার্ভেশন সিস্টেম)
 
-A complete, real-time web application for **Bangladesh Army University of Science and Technology (BAUST), Saidpur**, deployed live at **https://smartunipark.vercel.app/**.
+**Bangladesh Army University of Science and Technology (BAUST), Saidpur** ক্যাম্পাসের জন্য তৈরি একটি রিয়েল-টাইম ওয়েবভিত্তিক স্মার্ট পার্কিং ম্যানেজমেন্ট ও রিজার্ভেশন সিস্টেম।
 
-## Features
-1. **Role-Based Authentication & Firebase Auth**:
-   - **Student / Teacher / Staff Portal**: Log In & Sign Up with Role selector (`Student`, `Teacher`, `Staff`) and strict `@baust.edu.bd` email validation.
-   - **Admin Control Portal**: Request-based Admin onboarding requiring Main Admin (`admin@baust.edu.bd`) approval, plus Approve/Reject/Revoke management.
-   - **Password Reset & Security**: Show/Hide eye toggles and official `@baust.edu.bd` password reset emails via Firebase Authentication.
-2. **50-Slot Parking Layout**:
-   - **Motorcycle (`M01`–`M25`)**: 25 slots organized into **Left Side (`M01`–`M13`)** and **Right Side (`M14`–`M25`)** separated by a **Central Passage**.
-   - **Car (`C01`–`C15`)**: 15 serial-numbered slots.
-   - **Bus (`B01`–`B10`)**: 10 serial-numbered slots with live capacity status alerts.
-3. **Real-Time Sync, Reservations & Waitlist**:
-   - Real-time cross-device and multi-tab sync powered by **Firebase Realtime Database**.
-   - **10-minute** and **15-minute** grace periods with live countdown timers, automatic expiry/cancellation, and priority waitlist reallocation.
-   - **1-Active-Slot-Per-User** rule for regular users and duplicate vehicle prevention.
-   - Clickable summary stat filters (`Total Slots`, `Available`, `Reserved`, `Occupied`) with disabled filtered-out slots.
-4. **Navigation & Profile Management**:
-   - Left push-sidebar drawer (`Account Menu`) with **Profile & Account Settings** (photo upload, ID, department, contact number, default vehicle), **Change Password**, and **Log Out**.
+- 🌐 **লাইভ ওয়েবসাইট:** https://smartunipark.vercel.app/
+- 📁 **GitHub রিপোজিটরি:** https://github.com/ArmanX22/Smart-University-Parking-Management-and-Reservation-System
+- 📋 **GitHub Kanban বোর্ড:** https://github.com/users/ArmanX22/projects/1
+
+---
+
+## 🎯 প্রজেক্টের মূল উদ্দেশ্য ও কাজ কী?
+
+বিশ্ববিদ্যালয় ক্যাম্পাসে প্রতিদিন শিক্ষার্থী, শিক্ষক, স্টাফ এবং বিশ্ববিদ্যালয়ের বাসের জন্য পার্কিং স্পট খুঁজে পাওয়া ও শৃঙ্খলা বজায় রাখা একটি বড় চ্যালেঞ্জ। এই সমস্যার সমাধান করতেই **Smart University Parking Management and Reservation System** তৈরি করা হয়েছে।
+
+এই সিস্টেমের মাধ্যমে:
+1. **রিয়েল-টাইমে খালি পার্কিং স্লট দেখা যায়:** যেকোনো ডিভাইস থেকে সাথে সাথে দেখা যায় কোন স্লটটি **Available (খালি)**, **Reserved (রিজার্ভ করা)** অথবা **Occupied (দখলকৃত)** অবস্থায় আছে।
+2. **অগ্রিম স্লট রিজার্ভেশন করা যায়:** ব্যবহারকারীরা ক্যাম্পাসে আসার আগেই নির্দিষ্ট সময়ের (**১০ মিনিট** বা **১৫ মিনিট** গ্রেস পিরিয়ড) জন্য পার্কিং স্লট রিজার্ভ করতে পারেন। সময় শেষ হয়ে গেলে সিস্টেম স্বয়ংক্রিয়ভাবে রিজার্ভেশন বাতিল করে স্লটটি খালি করে দেয়।
+3. **ওয়েটলিস্ট (Waitlist) ও প্রায়োরিটি বরাদ্দ:** কোনো স্লট খালি না থাকলে বা রিজার্ভেশন মেয়াদ শেষ হলে ওয়েটলিস্টে থাকা ব্যবহারকারীদের অগ্রাধিকার ভিত্তিতে স্লট বরাদ্দ দেওয়া হয়।
+4. **ডিজিটাল গেট ও অ্যাডমিন কন্ট্রোল:** অ্যাডমিন প্যানেল থেকে পার্কিং চেক-ইন/চেক-আউট, স্লট দখল (Occupied) বা খালি করা এবং নতুন অ্যাডমিন রিকোয়েস্ট Approve/Reject/Revoke করা যায়।
+
+---
+
+## ✨ প্রজেক্টের প্রধান ফিচারসমূহ
+
+### ১. রোল-ভিত্তিক অথেনটিকেশন ও Firebase Auth নিরাপত্তা
+- **Student / Teacher / Staff পোর্টাল:** `Student`, `Teacher` এবং `Staff` রোল সিলেক্ট করে **Log In** ও **Sign Up** করার সুবিধা।
+- **অফিসিয়াল `@baust.edu.bd` ইমেইল ভ্যালিডেশন:** শুধুমাত্র BAUST-এর অফিসিয়াল `@baust.edu.bd` ইমেইল দিয়েই অ্যাকাউন্ট খোলা ও লগইন করা যায়।
+- **Admin Control পোর্টাল:** অ্যাডমিন হিসেবে অ্যাক্সেস পেতে রিকোয়েস্ট পাঠাতে হয়, যা মেইন অ্যাডমিন (`admin@baust.edu.bd`) যাচাই করে **Approve**, **Reject** বা **Revoke** করতে পারেন।
+- **পাসওয়ার্ড নিরাপত্তা:** পাসওয়ার্ড দেখার/লুকানোর জন্য Show/Hide Eye Toggle এবং Firebase Authentication-এর মাধ্যমে অফিসিয়াল ইমেইলে **Forgot Password / Reset Password** সুবিধা।
+
+### ২. ৫০টি স্লটের সুশৃঙ্খল পার্কিং লেআউট (50-Slot Parking Layout)
+মোট ৫০টি পার্কিং স্লটকে ৩টি আলাদা জোনে ভাগ করা হয়েছে:
+- **Motorcycle Parking (`M01`–`M25`) — ২৫টি স্লট:**
+  - **Left Side (`M01`–`M13`)** এবং **Right Side (`M14`–`M25`)** — মাঝখানে গাড়ি/বাইক সহজে ঢোকা ও বের হওয়ার জন্য **Central Passage** রাখা হয়েছে।
+- **Car Parking (`C01`–`C15`) — ১৫টি স্লট:**
+  - সিরিয়াল নম্বর অনুযায়ী ১৫টি কার পার্কিং স্লট।
+- **Bus Parking (`B01`–`B10`) — ১০টি স্লট:**
+  - বিশ্ববিদ্যালয়ের বাসের জন্য ১০টি স্লট এবং লাইভ ক্যাপাসিটি অ্যালার্ট (`Bus Alert Box`)।
+
+### ৩. রিয়েল-টাইম সিঙ্ক, রিজার্ভেশন ও স্মার্ট নিয়মাবলি
+- **Firebase Realtime Database:** একাধিক ডিভাইস ও ব্রাউজার ট্যাবে তাৎক্ষণিক (Real-time) ডেটা আপডেট হয়।
+- **লাইভ কাউন্টডাউন টাইমার:** রিজার্ভ করা স্লটে **১০ মিনিট** ও **১৫ মিনিট**-এর লাইভ কাউন্টডাউন টাইমার চলে এবং সময় শেষ হলে অটো-এক্সপায়ার হয়।
+- **১ ইউজার = ১ অ্যাক্টিভ স্লট নিয়ম:** সাধারণ ব্যবহারকারীরা একবারে সর্বোচ্চ একটি স্লটই অ্যাক্টিভ রাখতে পারবেন এবং একই গাড়ির নম্বর ডুপ্লিকেট হিসেবে ব্যবহার করা যাবে না।
+- **ইন্টারঅ্যাক্টিভ ড্যাশবোর্ড ফিল্টার:** ওপরের `Total Slots`, `Available`, `Reserved`, `Occupied` কার্ডগুলোতে ক্লিক করে দ্রুত স্লট ফিল্টার করা যায়, এবং Zone ট্যাব (`All Zones`, `Motorcycle`, `Car`, `Bus`) দিয়ে আলাদা জোন দেখা যায়।
+- **System Activity Log:** সিস্টেমের সব রিজার্ভেশন, চেক-ইন, চেক-আউট ও বাতিলের লগ রিয়েল-টাইমে দেখা যায় (অ্যাডমিন চাইলে লগ ক্লিয়ার করতে পারেন)।
+
+### ৪. নেভিগেশন, প্রোফাইল ও অ্যাকাউন্ট ম্যানেজমেন্ট
+- **Account Menu সাইডবার:** বাম পাশের স্লাইড-ইন সাইডবার থেকে ব্যবহারকারীর নাম ও রোল দেখা যায়।
+- **Profile & Account Settings:** প্রোফাইল ছবি আপলোড, আইডি, ডিপার্টমেন্ট, কন্টাক্ট নম্বর এবং ডিফল্ট গাড়ির নম্বর সেভ করে রাখা যায়।
+- **Change Password ও Log Out:** সরাসরি সাইডবার থেকেই পাসওয়ার্ড পরিবর্তন ও লগআউট করা যায়।
+
+---
+
+## 🛠️ ব্যবহৃত প্রযুক্তি (Tech Stack)
+
+| ক্যাটাগরি | প্রযুক্তি |
+| :--- | :--- |
+| **Frontend** | HTML5, CSS3, Vanilla JavaScript (`index.html`, `styles.css`, `app.js`) |
+| **Authentication** | Firebase Authentication (`firebase-auth-compat.js`) |
+| **Database** | Firebase Realtime Database (`firebase-database-compat.js`) |
+| **Hosting / Deployment** | Vercel (`https://smartunipark.vercel.app/`) |
+| **Project Management** | GitHub Issues & GitHub Projects (Kanban Board) |
+
+---
+
+## 📂 রিপোজিটরির ফাইল পরিচিতি
+
+- `index.html` — অ্যাপ্লিকেশনের সম্পূর্ণ HTML স্ট্রাকচার (লগইন/সাইনআপ ভিউ, ড্যাশবোর্ড, পার্কিং জোন গ্রিড, অ্যাক্টিভিটি লগ, অ্যাডমিন প্যানেল ও মডাল)।
+- `styles.css` — সম্পূর্ণ রেসপন্সিভ ডিজাইন, কালার থিম, সাইডবার এবং পার্কিং গ্রিড স্টাইলিং।
+- `app.js` — Firebase কনফিগারেশন, অথেনটিকেশন, রিয়েল-টাইম ডেটা সিঙ্ক, টাইমার, ওয়েটলিস্ট, ফিল্টারিং এবং অ্যাডমিন কন্ট্রোল লজিক।
+- `baust-logo.jpg` — BAUST-এর অফিসিয়াল লোগো।
+- `SE3.pdf` — কোর্স/প্রজেক্ট সংক্রান্ত রেফারেন্স পিডিএফ।
+- `Smart-University-Parking-Project.zip` — প্রজেক্টের সম্পূর্ণ সোর্স কোড, ডকুমেন্টেশন ও রিপোর্ট/প্রেজেন্টেশনের জিপ আর্কাইভ (সহজে ডাউনলোড করার জন্য)।
+
+---
+
+## 🚀 কীভাবে ব্যবহার করবেন?
+
+1. **সরাসরি লাইভ ব্যবহার করতে:** ভিজিট করুন 👉 https://smartunipark.vercel.app/
+2. **লোকালি চালাতে:**
+   - এই রিপোজিটরিটি ক্লোন করুন অথবা `Smart-University-Parking-Project.zip` ফাইলটি ডাউনলোড করে আনজিপ করুন।
+   - ফোল্ডারের ভেতরের `index.html` ফাইলটি যেকোনো আধুনিক ব্রাউজারে (Chrome/Edge) বা VS Code Live Server দিয়ে ওপেন করুন।
+
+---
+
+## 👥 টিম পরিচিতি (Team 11 — BAUST, Saidpur)
+
+- **Department:** Computer Science and Engineering (CSE), Level: 3, Term: I, Section: C
+- **সদস্যবৃন্দ:**
+  - Md. Altaf Hossain (`220201076`)
+  - Tanzim Mashrur Tashin (`0802410205101076`)
+  - Md. Fariduzzaman Ruhan (`0802310405101063`)
+  - Md. Amanoth Ali (`0802410205101089`)
