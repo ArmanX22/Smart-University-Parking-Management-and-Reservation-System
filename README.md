@@ -83,11 +83,9 @@
 
 ---
 
-## 👥 টিম পরিচিতি (Team 11 — BAUST, Saidpur)
+## 👨‍💻 ডেভেলপার পরিচিতি (Developer)
 
-- **Department:** Computer Science and Engineering (CSE), Level: 3, Term: I, Section: C
-- **সদস্যবৃন্দ:**
-  - Md. Altaf Hossain (`220201076`)
-  - Tanzim Mashrur Tashin (`0802410205101076`)
-  - Md. Fariduzzaman Ruhan (`0802310405101063`)
-  - Md. Amanoth Ali (`0802410205101089`)
+- **নাম:** Md. Altaf Hossain (`220201076`)
+- **প্রতিষ্ঠান:** Bangladesh Army University of Science and Technology (BAUST), Saidpur
+- **বিভাগ:** Department of Computer Science and Engineering (CSE), Level: 3, Term: I, Section: C
+- **ভূমিকা:** সম্পূর্ণ প্রজেক্টের ডিজাইন, ফ্রন্টএন্ড, Firebase ইন্টিগ্রেশন, ডেপ্লয়মেন্ট ও ডেভেলপমেন্ট এককভাবে সম্পন্ন করেছেন **Md. Altaf Hossain**।
